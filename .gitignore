@@ -1,0 +1,18 @@
+# Environment files (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# Maven / Java build output
+target/
+*.log
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Xcode / macOS
+DerivedData/
+*.xcuserstate
