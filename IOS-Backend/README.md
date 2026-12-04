@@ -31,4 +31,4 @@ mvn test
 ```
 
 ### 4. Open the SwiftUI iOS Client (macOS + Xcode)
-Open `ios-app/DailyMoodJournal.xcodeproj` in Xcode on macOS, ensure the Java backend is running on `http://localhost:8080`, and press `Cmd + R` in an iPhone Simulator.
+Open `../IOS-Frontend/DailyMoodJournal.xcodeproj` in Xcode on macOS (currently configured in `AppConfiguration.swift` for `https://project-ios-with-java.onrender.com/api/entries`; switch to `http://localhost:8080/api/entries` for local testing) and press `Cmd + R` in an iPhone Simulator.

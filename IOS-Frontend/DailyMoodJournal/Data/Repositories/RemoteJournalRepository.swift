@@ -21,7 +21,7 @@ private struct ServerErrorPayload: Decodable {
     let error: String?
 }
 
-/// Connects the SwiftUI MVVM frontend to the Java Spring Boot + MySQL REST API.
+/// Connects the SwiftUI MVVM frontend to the Java Spring Boot + PostgreSQL REST API.
 @MainActor
 final class RemoteJournalRepository: JournalRepository {
 
