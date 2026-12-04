@@ -1,0 +1,253 @@
+package com.dailymoodjournal.service;
+
+import com.dailymoodjournal.dto.DashboardStatsResponse;
+import com.dailymoodjournal.dto.JournalEntryRequest;
+import com.dailymoodjournal.dto.JournalEntryResponse;
+import com.dailymoodjournal.dto.MoodCountDto;
+import com.dailymoodjournal.exception.ResourceNotFoundException;
+import com.dailymoodjournal.exception.ValidationException;
+import com.dailymoodjournal.model.EntryStatus;
+import com.dailymoodjournal.model.JournalCategory;
+import com.dailymoodjournal.model.JournalEntry;
+import com.dailymoodjournal.model.Mood;
+import com.dailymoodjournal.repository.JournalEntryRepository;
+import jakarta.persistence.criteria.Predicate;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class JournalService {
+
+    private static final int MAX_TITLE_LENGTH = 120;
+    private static final int MAX_NOTES_LENGTH = 5000;
+    private static final int DASHBOARD_RECENT_LIMIT = 5;
+
+    private final JournalEntryRepository repository;
+
+    public JournalService(JournalEntryRepository repository) {
+        this.repository = repository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<JournalEntryResponse> findEntries(
+            String query,
+            Mood mood,
+            JournalCategory category,
+            EntryStatus status,
+            Boolean pinnedOnly,
+            LocalDate startDate,
+            LocalDate endDate,
+            String sortBy
+    ) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new ValidationException("The start date cannot be later than the end date.");
+        }
+
+        Specification<JournalEntry> spec = (root, cq, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (query != null && !query.trim().isEmpty()) {
+                String pattern = "%" + query.trim().toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("title")), pattern),
+                        cb.like(cb.lower(root.get("notes")), pattern)
+                ));
+            }
+            if (mood != null) {
+                predicates.add(cb.equal(root.get("mood"), mood));
+            }
+            if (category != null) {
+                predicates.add(cb.equal(root.get("category"), category));
+            }
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (Boolean.TRUE.equals(pinnedOnly)) {
+                predicates.add(cb.isTrue(root.get("isPinned")));
+            }
+            if (startDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("journalDate"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("journalDate"), endDate));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return repository.findAll(spec, resolveSort(sortBy))
+                .stream()
+                .map(JournalEntryResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public JournalEntryResponse findById(String id) {
+        JournalEntry entry = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        return JournalEntryResponse.fromEntity(entry);
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardStatsResponse getDashboardStats(LocalDate referenceDate) {
+        LocalDate ref = referenceDate != null ? referenceDate : LocalDate.now();
+        LocalDate weekStart = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+        LocalDate weekEnd = weekStart.plusDays(6);
+
+        List<JournalEntry> allEntries = repository.findAll(resolveSort("newestFirst"));
+
+        long thisWeek = 0;
+        long published = 0;
+        long drafts = 0;
+        long pinned = 0;
+        Map<Mood, Long> moodCounts = new EnumMap<>(Mood.class);
+
+        for (JournalEntry entry : allEntries) {
+            LocalDate d = entry.getJournalDate();
+            if (!d.isBefore(weekStart) && !d.isAfter(weekEnd)) {
+                thisWeek++;
+            }
+            if (entry.getStatus() == EntryStatus.PUBLISHED) {
+                published++;
+            } else {
+                drafts++;
+            }
+            if (entry.isPinned()) {
+                pinned++;
+            }
+            moodCounts.merge(entry.getMood(), 1L, Long::sum);
+        }
+
+        List<MoodCountDto> distribution = moodCounts.entrySet().stream()
+                .map(e -> new MoodCountDto(e.getKey(), e.getKey().getEmoji(), e.getValue()))
+                .sorted(Comparator.comparingLong(MoodCountDto::count).reversed()
+                        .thenComparing(m -> m.mood().getDisplayName()))
+                .toList();
+
+        List<JournalEntryResponse> recent = allEntries.stream()
+                .limit(DASHBOARD_RECENT_LIMIT)
+                .map(JournalEntryResponse::fromEntity)
+                .toList();
+
+        return new DashboardStatsResponse(
+                allEntries.size(),
+                thisWeek,
+                published,
+                drafts,
+                pinned,
+                distribution,
+                recent
+        );
+    }
+
+    @Transactional
+    public JournalEntryResponse createEntry(JournalEntryRequest request) {
+        validateBusinessRules(request);
+        JournalEntry entry = new JournalEntry(
+                request.title().trim(),
+                request.notes().trim(),
+                request.mood(),
+                request.category(),
+                request.journalDate(),
+                request.status(),
+                request.isPinned()
+        );
+        return JournalEntryResponse.fromEntity(repository.save(entry));
+    }
+
+    @Transactional
+    public JournalEntryResponse updateEntry(String id, JournalEntryRequest request) {
+        validateBusinessRules(request);
+        JournalEntry entry = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+
+        entry.setTitle(request.title().trim());
+        entry.setNotes(request.notes().trim());
+        entry.setMood(request.mood());
+        entry.setCategory(request.category());
+        entry.setJournalDate(request.journalDate());
+        entry.setStatus(request.status());
+        entry.setPinned(request.isPinned());
+        entry.setUpdatedAt(Instant.now());
+
+        return JournalEntryResponse.fromEntity(repository.save(entry));
+    }
+
+    @Transactional
+    public JournalEntryResponse setPinned(String id, boolean pinned) {
+        JournalEntry entry = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        if (entry.isPinned() != pinned) {
+            entry.setPinned(pinned);
+            entry.setUpdatedAt(Instant.now());
+            entry = repository.save(entry);
+        }
+        return JournalEntryResponse.fromEntity(entry);
+    }
+
+    @Transactional
+    public JournalEntryResponse updateStatus(String id, EntryStatus status) {
+        JournalEntry entry = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        if (entry.getStatus() != status) {
+            entry.setStatus(status);
+            entry.setUpdatedAt(Instant.now());
+            entry = repository.save(entry);
+        }
+        return JournalEntryResponse.fromEntity(entry);
+    }
+
+    @Transactional
+    public void deleteEntry(String id) {
+        JournalEntry entry = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        repository.delete(entry);
+    }
+
+    @Transactional
+    public void deleteAllEntries() {
+        repository.deleteAll();
+    }
+
+    private void validateBusinessRules(JournalEntryRequest request) {
+        String trimmedTitle = request.title() == null ? "" : request.title().trim();
+        String trimmedNotes = request.notes() == null ? "" : request.notes().trim();
+
+        if (trimmedTitle.isEmpty()) {
+            throw new ValidationException("Please enter a title for your journal entry.");
+        }
+        if (request.title().length() > MAX_TITLE_LENGTH) {
+            throw new ValidationException("Title must be " + MAX_TITLE_LENGTH + " characters or fewer.");
+        }
+        if (request.notes().length() > MAX_NOTES_LENGTH) {
+            throw new ValidationException("Notes must be " + MAX_NOTES_LENGTH + " characters or fewer.");
+        }
+        if (request.status() == EntryStatus.PUBLISHED && trimmedNotes.isEmpty()) {
+            throw new ValidationException("Please write some reflection notes before publishing, or save this entry as a Draft.");
+        }
+    }
+
+    private Sort resolveSort(String sortBy) {
+        if (sortBy == null) {
+            return Sort.by(Sort.Order.desc("journalDate"), Sort.Order.desc("createdAt"));
+        }
+        return switch (sortBy) {
+            case "oldestFirst" -> Sort.by(Sort.Order.asc("journalDate"), Sort.Order.asc("createdAt"));
+            case "createdNewestFirst" -> Sort.by(Sort.Order.desc("createdAt"));
+            case "createdOldestFirst" -> Sort.by(Sort.Order.asc("createdAt"));
+            case "recentlyUpdated" -> Sort.by(Sort.Order.desc("updatedAt"));
+            default -> Sort.by(Sort.Order.desc("journalDate"), Sort.Order.desc("createdAt"));
+        };
+    }
+}

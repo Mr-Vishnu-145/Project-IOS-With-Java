@@ -1,0 +1,63 @@
+import Foundation
+import Observation
+
+/// ViewModel managing user input on the App Lock screen (App PIN entry and unlock triggers).
+@MainActor
+@Observable
+final class AppLockViewModel {
+
+    var pinInput: String = ""
+    var showPINEntry: Bool = false
+
+    private let appLockManager: AppLockManager
+
+    init(appLockManager: AppLockManager) {
+        self.appLockManager = appLockManager
+    }
+
+    var biometricAvailability: BiometricAvailability {
+        appLockManager.biometricAvailability
+    }
+
+    var isBiometricButtonVisible: Bool {
+        appLockManager.isBiometricUnlockEnabled && biometricAvailability.isAvailable
+    }
+
+    var canUseDevicePasscode: Bool {
+        appLockManager.canUseDevicePasscode
+    }
+
+    var hasAppPIN: Bool {
+        appLockManager.hasAppPIN
+    }
+
+    var isAuthenticating: Bool {
+        appLockManager.isAuthenticating
+    }
+
+    var statusMessage: String? {
+        appLockManager.statusMessage
+    }
+
+    var showManualFallbackOption: Bool {
+        appLockManager.showManualFallbackOption
+    }
+
+    func attemptBiometricUnlock() async {
+        await appLockManager.unlockWithBiometrics()
+    }
+
+    func attemptDevicePasscodeUnlock() async {
+        await appLockManager.unlockWithDevicePasscode()
+    }
+
+    func submitAppPIN() {
+        let unlocked = appLockManager.unlockWithAppPIN(pinInput)
+        if unlocked {
+            pinInput = ""
+            showPINEntry = false
+        } else {
+            pinInput = ""
+        }
+    }
+}

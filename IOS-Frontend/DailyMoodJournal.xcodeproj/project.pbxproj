@@ -1,0 +1,605 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5737108ECCC5A22EBDB6509B /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E252D706B6E0BBB41D44DB4 /* AppConfiguration.swift */; };
+		37CCDE8E441FE7F9690045B6 /* DailyMoodJournalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D5E200A90B7FC111B9472AA /* DailyMoodJournalApp.swift */; };
+		BF935C26D65BF56DB188C04D /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6577B035E3881A7F4B3E2F1 /* RootTabView.swift */; };
+		3B759E161CE9E81D8A690270 /* CharacterCounterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8910F545AC288E1C4CF8CC6 /* CharacterCounterView.swift */; };
+		602ECBEEABF0435EBFDD06D5 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2B7D48412B0456ACB0B2EC /* EmptyStateView.swift */; };
+		42703AC1948460DD6E982F7D /* MoodBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0694000B2BEC98FA2FD9618B /* MoodBadgeView.swift */; };
+		41F6265520CBCD1FDDB2C1B0 /* StatusBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E79C4AF6AC9D41549693DBD /* StatusBadgeView.swift */; };
+		57010963F4FB0BF49E9EF853 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94EE99AC1A4DE7B5C4F89BF7 /* Theme.swift */; };
+		38CA70EFCA583212059E7A0C /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9572E036FE19A4A11CD85EEE /* Date+Extensions.swift */; };
+		299BA0DF9754B4A270A8C328 /* AppLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7778387EFF93D850B92C03B /* AppLockManager.swift */; };
+		9217758E49268E136FB2C775 /* BiometricService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83AE2742520960DF085F3203 /* BiometricService.swift */; };
+		5B17D68288BA3BEC45032A5A /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4327EC357931DC966AD0E870 /* KeychainService.swift */; };
+		53C7368222DC138D5D993F31 /* NotificationToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B9E5CF948DA24B984F00C89 /* NotificationToken.swift */; };
+		A0943B1B8F698F45C26FEA72 /* ValidationError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1EC7D9AD3AD31595054BAC /* ValidationError.swift */; };
+		47C4D57EE2EF2BEAC52C416A /* EntryStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05297686004D4412A064D5F /* EntryStatus.swift */; };
+		DD120DE107F8290C11C017B6 /* JournalCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4121DDF040C004CF3AF4F82 /* JournalCategory.swift */; };
+		BFC81CED23380D2B315F80AE /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E2BE13FD7C66CBA251831A /* JournalEntry.swift */; };
+		D2BDE4F0C90E9B256C347C70 /* Mood.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B31C78A50F75C33C5E6499 /* Mood.swift */; };
+		36907D8E09E1FFA8AF6B0029 /* DashboardStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4D8AD80783D99435085BB1 /* DashboardStatistics.swift */; };
+		F47B820986BFBD2D581E24FE /* JournalFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE37DE59F3BC98223E69CA1 /* JournalFilter.swift */; };
+		A562DA490CF1700DA92D0F70 /* JournalRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD856B099192A57EF337BF8 /* JournalRepository.swift */; };
+		7ED80611D2459A8754B16AF5 /* RemoteJournalRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F7D814954A3BFACF52B75DD /* RemoteJournalRepository.swift */; };
+		9F70E0581CA2C900AF158DD5 /* AppLockViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7228EEF1B8B625ED4D424817 /* AppLockViewModel.swift */; };
+		EC2F7CB1FC874E8E8B39FEDC /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C495AB75DACD23AD301BD012 /* AppLockView.swift */; };
+		A671943C12979633709826C0 /* LaunchSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3F4B08FD277BAE9B36C9D0B /* LaunchSplashView.swift */; };
+		5D6CB81CED0817D110F09061 /* PasscodeSetupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE4269D1E5AA78E85E19942 /* PasscodeSetupSheet.swift */; };
+		DAC06EB88D1E5576E65E42D7 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96730325A4FA2CA284D0C061 /* DashboardViewModel.swift */; };
+		86664C7C1FB460447F16D729 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5FB8A34429E5A313FB63A95 /* DashboardView.swift */; };
+		A464EF01F253E46BAFBCBA7F /* MoodDistributionCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50D818F38D9071CE40A6D230 /* MoodDistributionCardView.swift */; };
+		2A11312D5464CBB6A8D60310 /* StatCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8060936A5CF1C9C2822834A4 /* StatCardView.swift */; };
+		04D3B8537FDD14CD749EEF9A /* JournalDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D639C5FB799062F9DD216BA /* JournalDetailViewModel.swift */; };
+		31144C1224B4CF116A64B095 /* JournalDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4253C6444D68F125BFFB1E /* JournalDetailView.swift */; };
+		86F8DEA32047913B049F260E /* JournalEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0796D22DBE772065D80016 /* JournalEditorViewModel.swift */; };
+		D2EDE10C7668569373363BBB /* JournalEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01BFBDF59B9C76C9E7575D42 /* JournalEditorView.swift */; };
+		767FCE07F19A04A032BF2F04 /* JournalListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898C33F6CB91997F2E338282 /* JournalListViewModel.swift */; };
+		FBC6D8EEC8F4A4F50A6D3763 /* JournalListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A505F631CC86D683980D142 /* JournalListView.swift */; };
+		0C248A114FAB0B367C3E1DEF /* JournalRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F9289E7F30250FB4C96916C /* JournalRowView.swift */; };
+		70A444E125DEFD418A04A9C7 /* SearchFilterViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D720C0FB3506C01628F4FC /* SearchFilterViewModel.swift */; };
+		2A64A606EDA5AD85EA0A3EDF /* FilterSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08507AC0FA068F7E5738FDE /* FilterSheetView.swift */; };
+		C7177FD134EF9CB44334C987 /* SearchFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 388AA08A6A15898E2173E528 /* SearchFilterView.swift */; };
+		603817F906481A1C671E4B16 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6FF1B3671D132E839123353 /* SettingsViewModel.swift */; };
+		3209DD62CD01FFDF49E4DEB2 /* PrivacyInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B90052E4F6A4D5528293F8 /* PrivacyInfoView.swift */; };
+		A9558B8C4BB8B2050D929811 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8639A24F5EE7EEEDA0C0F /* SettingsView.swift */; };
+		8D07C045E174FA1F8CAEF298 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3EA3DD662BDA47059650ACF7 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		6E252D706B6E0BBB41D44DB4 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppConfiguration.swift"; path = "DailyMoodJournal/App/AppConfiguration.swift"; sourceTree = "<group>"; };
+		1D5E200A90B7FC111B9472AA /* DailyMoodJournalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DailyMoodJournalApp.swift"; path = "DailyMoodJournal/App/DailyMoodJournalApp.swift"; sourceTree = "<group>"; };
+		C6577B035E3881A7F4B3E2F1 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RootTabView.swift"; path = "DailyMoodJournal/App/RootTabView.swift"; sourceTree = "<group>"; };
+		B8910F545AC288E1C4CF8CC6 /* CharacterCounterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CharacterCounterView.swift"; path = "DailyMoodJournal/Core/Components/CharacterCounterView.swift"; sourceTree = "<group>"; };
+		0E2B7D48412B0456ACB0B2EC /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "EmptyStateView.swift"; path = "DailyMoodJournal/Core/Components/EmptyStateView.swift"; sourceTree = "<group>"; };
+		0694000B2BEC98FA2FD9618B /* MoodBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoodBadgeView.swift"; path = "DailyMoodJournal/Core/Components/MoodBadgeView.swift"; sourceTree = "<group>"; };
+		2E79C4AF6AC9D41549693DBD /* StatusBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StatusBadgeView.swift"; path = "DailyMoodJournal/Core/Components/StatusBadgeView.swift"; sourceTree = "<group>"; };
+		94EE99AC1A4DE7B5C4F89BF7 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Theme.swift"; path = "DailyMoodJournal/Core/Components/Theme.swift"; sourceTree = "<group>"; };
+		9572E036FE19A4A11CD85EEE /* Date+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Date+Extensions.swift"; path = "DailyMoodJournal/Core/Extensions/Date+Extensions.swift"; sourceTree = "<group>"; };
+		A7778387EFF93D850B92C03B /* AppLockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppLockManager.swift"; path = "DailyMoodJournal/Core/Security/AppLockManager.swift"; sourceTree = "<group>"; };
+		83AE2742520960DF085F3203 /* BiometricService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BiometricService.swift"; path = "DailyMoodJournal/Core/Security/BiometricService.swift"; sourceTree = "<group>"; };
+		4327EC357931DC966AD0E870 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "KeychainService.swift"; path = "DailyMoodJournal/Core/Security/KeychainService.swift"; sourceTree = "<group>"; };
+		9B9E5CF948DA24B984F00C89 /* NotificationToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "NotificationToken.swift"; path = "DailyMoodJournal/Core/Utilities/NotificationToken.swift"; sourceTree = "<group>"; };
+		5B1EC7D9AD3AD31595054BAC /* ValidationError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ValidationError.swift"; path = "DailyMoodJournal/Core/Utilities/ValidationError.swift"; sourceTree = "<group>"; };
+		A05297686004D4412A064D5F /* EntryStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "EntryStatus.swift"; path = "DailyMoodJournal/Data/Models/EntryStatus.swift"; sourceTree = "<group>"; };
+		D4121DDF040C004CF3AF4F82 /* JournalCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalCategory.swift"; path = "DailyMoodJournal/Data/Models/JournalCategory.swift"; sourceTree = "<group>"; };
+		63E2BE13FD7C66CBA251831A /* JournalEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalEntry.swift"; path = "DailyMoodJournal/Data/Models/JournalEntry.swift"; sourceTree = "<group>"; };
+		D0B31C78A50F75C33C5E6499 /* Mood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Mood.swift"; path = "DailyMoodJournal/Data/Models/Mood.swift"; sourceTree = "<group>"; };
+		5D4D8AD80783D99435085BB1 /* DashboardStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DashboardStatistics.swift"; path = "DailyMoodJournal/Data/Repositories/DashboardStatistics.swift"; sourceTree = "<group>"; };
+		9CE37DE59F3BC98223E69CA1 /* JournalFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalFilter.swift"; path = "DailyMoodJournal/Data/Repositories/JournalFilter.swift"; sourceTree = "<group>"; };
+		3AD856B099192A57EF337BF8 /* JournalRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalRepository.swift"; path = "DailyMoodJournal/Data/Repositories/JournalRepository.swift"; sourceTree = "<group>"; };
+		7F7D814954A3BFACF52B75DD /* RemoteJournalRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RemoteJournalRepository.swift"; path = "DailyMoodJournal/Data/Repositories/RemoteJournalRepository.swift"; sourceTree = "<group>"; };
+		7228EEF1B8B625ED4D424817 /* AppLockViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppLockViewModel.swift"; path = "DailyMoodJournal/Features/Authentication/ViewModels/AppLockViewModel.swift"; sourceTree = "<group>"; };
+		C495AB75DACD23AD301BD012 /* AppLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppLockView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/AppLockView.swift"; sourceTree = "<group>"; };
+		B3F4B08FD277BAE9B36C9D0B /* LaunchSplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LaunchSplashView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/LaunchSplashView.swift"; sourceTree = "<group>"; };
+		1BE4269D1E5AA78E85E19942 /* PasscodeSetupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PasscodeSetupSheet.swift"; path = "DailyMoodJournal/Features/Authentication/Views/PasscodeSetupSheet.swift"; sourceTree = "<group>"; };
+		96730325A4FA2CA284D0C061 /* DashboardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DashboardViewModel.swift"; path = "DailyMoodJournal/Features/Dashboard/ViewModels/DashboardViewModel.swift"; sourceTree = "<group>"; };
+		B5FB8A34429E5A313FB63A95 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DashboardView.swift"; path = "DailyMoodJournal/Features/Dashboard/Views/DashboardView.swift"; sourceTree = "<group>"; };
+		50D818F38D9071CE40A6D230 /* MoodDistributionCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoodDistributionCardView.swift"; path = "DailyMoodJournal/Features/Dashboard/Views/MoodDistributionCardView.swift"; sourceTree = "<group>"; };
+		8060936A5CF1C9C2822834A4 /* StatCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StatCardView.swift"; path = "DailyMoodJournal/Features/Dashboard/Views/StatCardView.swift"; sourceTree = "<group>"; };
+		0D639C5FB799062F9DD216BA /* JournalDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalDetailViewModel.swift"; path = "DailyMoodJournal/Features/JournalDetail/ViewModels/JournalDetailViewModel.swift"; sourceTree = "<group>"; };
+		9D4253C6444D68F125BFFB1E /* JournalDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalDetailView.swift"; path = "DailyMoodJournal/Features/JournalDetail/Views/JournalDetailView.swift"; sourceTree = "<group>"; };
+		CA0796D22DBE772065D80016 /* JournalEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalEditorViewModel.swift"; path = "DailyMoodJournal/Features/JournalEditor/ViewModels/JournalEditorViewModel.swift"; sourceTree = "<group>"; };
+		01BFBDF59B9C76C9E7575D42 /* JournalEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalEditorView.swift"; path = "DailyMoodJournal/Features/JournalEditor/Views/JournalEditorView.swift"; sourceTree = "<group>"; };
+		898C33F6CB91997F2E338282 /* JournalListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalListViewModel.swift"; path = "DailyMoodJournal/Features/JournalList/ViewModels/JournalListViewModel.swift"; sourceTree = "<group>"; };
+		4A505F631CC86D683980D142 /* JournalListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalListView.swift"; path = "DailyMoodJournal/Features/JournalList/Views/JournalListView.swift"; sourceTree = "<group>"; };
+		0F9289E7F30250FB4C96916C /* JournalRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalRowView.swift"; path = "DailyMoodJournal/Features/JournalList/Views/JournalRowView.swift"; sourceTree = "<group>"; };
+		46D720C0FB3506C01628F4FC /* SearchFilterViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SearchFilterViewModel.swift"; path = "DailyMoodJournal/Features/Search/ViewModels/SearchFilterViewModel.swift"; sourceTree = "<group>"; };
+		B08507AC0FA068F7E5738FDE /* FilterSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilterSheetView.swift"; path = "DailyMoodJournal/Features/Search/Views/FilterSheetView.swift"; sourceTree = "<group>"; };
+		388AA08A6A15898E2173E528 /* SearchFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SearchFilterView.swift"; path = "DailyMoodJournal/Features/Search/Views/SearchFilterView.swift"; sourceTree = "<group>"; };
+		D6FF1B3671D132E839123353 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsViewModel.swift"; path = "DailyMoodJournal/Features/Settings/ViewModels/SettingsViewModel.swift"; sourceTree = "<group>"; };
+		32B90052E4F6A4D5528293F8 /* PrivacyInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PrivacyInfoView.swift"; path = "DailyMoodJournal/Features/Settings/Views/PrivacyInfoView.swift"; sourceTree = "<group>"; };
+		1DF8639A24F5EE7EEEDA0C0F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "DailyMoodJournal/Features/Settings/Views/SettingsView.swift"; sourceTree = "<group>"; };
+		3EA3DD662BDA47059650ACF7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "DailyMoodJournal/Resources/Assets.xcassets"; sourceTree = "<group>"; };
+		6DF4B29A628A3FF0321E7481 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "DailyMoodJournal/Resources/Info.plist"; sourceTree = "<group>"; };
+		A5A79D29DE49394176218F28 /* DailyMoodJournal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyMoodJournal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0B8DA9AA4AA8CA652E3473FA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		171D6C198AE40ED4A040BB61 /* Root */ = {
+			isa = PBXGroup;
+			children = (
+				0861F222B84A552A9B1C57A4 /* DailyMoodJournal */,
+				27376E0C7D98A85EF39644D5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0861F222B84A552A9B1C57A4 /* DailyMoodJournal */ = {
+			isa = PBXGroup;
+			children = (
+				05F4BC3876D79A7D0B67CA56 /* App */,
+				ACF9B4B869409730FEC629DA /* Core */,
+				92AC2C0D0B1EC239946F4DCD /* Data */,
+				CE669659E066A593231FDEF9 /* Features */,
+				FC784B401EC05DC8F778D8B3 /* Resources */,
+			);
+			name = "DailyMoodJournal"; sourceTree = "<group>";
+		};
+		05F4BC3876D79A7D0B67CA56 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				6E252D706B6E0BBB41D44DB4 /* AppConfiguration.swift */,
+				1D5E200A90B7FC111B9472AA /* DailyMoodJournalApp.swift */,
+				C6577B035E3881A7F4B3E2F1 /* RootTabView.swift */,
+			);
+			name = "App"; sourceTree = "<group>";
+		};
+		ACF9B4B869409730FEC629DA /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				4C960C8F4C0A63365F408D6D /* Components */,
+				A9CC42B23E812ACD7FABEF18 /* Extensions */,
+				A2A9F7EC9528FC933145ADC8 /* Security */,
+				AEE0DDDB42029668D1698612 /* Utilities */,
+			);
+			name = "Core"; sourceTree = "<group>";
+		};
+		4C960C8F4C0A63365F408D6D /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				B8910F545AC288E1C4CF8CC6 /* CharacterCounterView.swift */,
+				0E2B7D48412B0456ACB0B2EC /* EmptyStateView.swift */,
+				0694000B2BEC98FA2FD9618B /* MoodBadgeView.swift */,
+				2E79C4AF6AC9D41549693DBD /* StatusBadgeView.swift */,
+				94EE99AC1A4DE7B5C4F89BF7 /* Theme.swift */,
+			);
+			name = "Components"; sourceTree = "<group>";
+		};
+		A9CC42B23E812ACD7FABEF18 /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+				9572E036FE19A4A11CD85EEE /* Date+Extensions.swift */,
+			);
+			name = "Extensions"; sourceTree = "<group>";
+		};
+		A2A9F7EC9528FC933145ADC8 /* Security */ = {
+			isa = PBXGroup;
+			children = (
+				A7778387EFF93D850B92C03B /* AppLockManager.swift */,
+				83AE2742520960DF085F3203 /* BiometricService.swift */,
+				4327EC357931DC966AD0E870 /* KeychainService.swift */,
+			);
+			name = "Security"; sourceTree = "<group>";
+		};
+		AEE0DDDB42029668D1698612 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				9B9E5CF948DA24B984F00C89 /* NotificationToken.swift */,
+				5B1EC7D9AD3AD31595054BAC /* ValidationError.swift */,
+			);
+			name = "Utilities"; sourceTree = "<group>";
+		};
+		92AC2C0D0B1EC239946F4DCD /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				5F8432A40353D512BE91893B /* Models */,
+				08D5110272D1A3CDBACE4E8A /* Repositories */,
+			);
+			name = "Data"; sourceTree = "<group>";
+		};
+		5F8432A40353D512BE91893B /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				A05297686004D4412A064D5F /* EntryStatus.swift */,
+				D4121DDF040C004CF3AF4F82 /* JournalCategory.swift */,
+				63E2BE13FD7C66CBA251831A /* JournalEntry.swift */,
+				D0B31C78A50F75C33C5E6499 /* Mood.swift */,
+			);
+			name = "Models"; sourceTree = "<group>";
+		};
+		08D5110272D1A3CDBACE4E8A /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
+				5D4D8AD80783D99435085BB1 /* DashboardStatistics.swift */,
+				9CE37DE59F3BC98223E69CA1 /* JournalFilter.swift */,
+				3AD856B099192A57EF337BF8 /* JournalRepository.swift */,
+				7F7D814954A3BFACF52B75DD /* RemoteJournalRepository.swift */,
+			);
+			name = "Repositories"; sourceTree = "<group>";
+		};
+		CE669659E066A593231FDEF9 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				550DC2822069528690D34C92 /* Authentication */,
+				1A7436DCC7489D59960A8673 /* Dashboard */,
+				540229C46E308077B6276ABF /* JournalDetail */,
+				1AE53D863211FBFFE143EBEA /* JournalEditor */,
+				548530846F85EE2EC1B7A73B /* JournalList */,
+				2D1085305568ACB6C10AB6D3 /* Search */,
+				74E59D324CCFD73204C2CFD1 /* Settings */,
+			);
+			name = "Features"; sourceTree = "<group>";
+		};
+		550DC2822069528690D34C92 /* Authentication */ = {
+			isa = PBXGroup;
+			children = (
+				5116DD8A3CFF7A874C4EDD1E /* ViewModels */,
+				BA9BD3DBF9ED90D718E5D100 /* Views */,
+			);
+			name = "Authentication"; sourceTree = "<group>";
+		};
+		5116DD8A3CFF7A874C4EDD1E /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				7228EEF1B8B625ED4D424817 /* AppLockViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		BA9BD3DBF9ED90D718E5D100 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C495AB75DACD23AD301BD012 /* AppLockView.swift */,
+				B3F4B08FD277BAE9B36C9D0B /* LaunchSplashView.swift */,
+				1BE4269D1E5AA78E85E19942 /* PasscodeSetupSheet.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		1A7436DCC7489D59960A8673 /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				F923F28905650D521B3C7133 /* ViewModels */,
+				234A9BFFD0FD92F96B7EB4E2 /* Views */,
+			);
+			name = "Dashboard"; sourceTree = "<group>";
+		};
+		F923F28905650D521B3C7133 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				96730325A4FA2CA284D0C061 /* DashboardViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		234A9BFFD0FD92F96B7EB4E2 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B5FB8A34429E5A313FB63A95 /* DashboardView.swift */,
+				50D818F38D9071CE40A6D230 /* MoodDistributionCardView.swift */,
+				8060936A5CF1C9C2822834A4 /* StatCardView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		540229C46E308077B6276ABF /* JournalDetail */ = {
+			isa = PBXGroup;
+			children = (
+				B154B59C4545F79A553AC779 /* ViewModels */,
+				5C2E23EDAA67DBEB12739160 /* Views */,
+			);
+			name = "JournalDetail"; sourceTree = "<group>";
+		};
+		B154B59C4545F79A553AC779 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				0D639C5FB799062F9DD216BA /* JournalDetailViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		5C2E23EDAA67DBEB12739160 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				9D4253C6444D68F125BFFB1E /* JournalDetailView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		1AE53D863211FBFFE143EBEA /* JournalEditor */ = {
+			isa = PBXGroup;
+			children = (
+				C199DF5B2AF4E2EAA9401617 /* ViewModels */,
+				E403F11C160A1BCDA84F54EF /* Views */,
+			);
+			name = "JournalEditor"; sourceTree = "<group>";
+		};
+		C199DF5B2AF4E2EAA9401617 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				CA0796D22DBE772065D80016 /* JournalEditorViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		E403F11C160A1BCDA84F54EF /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				01BFBDF59B9C76C9E7575D42 /* JournalEditorView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		548530846F85EE2EC1B7A73B /* JournalList */ = {
+			isa = PBXGroup;
+			children = (
+				7C1829BB375E326C4C678FD2 /* ViewModels */,
+				5B117BA1E819040B232B560C /* Views */,
+			);
+			name = "JournalList"; sourceTree = "<group>";
+		};
+		7C1829BB375E326C4C678FD2 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				898C33F6CB91997F2E338282 /* JournalListViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		5B117BA1E819040B232B560C /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				4A505F631CC86D683980D142 /* JournalListView.swift */,
+				0F9289E7F30250FB4C96916C /* JournalRowView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		2D1085305568ACB6C10AB6D3 /* Search */ = {
+			isa = PBXGroup;
+			children = (
+				46BF481140C968377F6F342C /* ViewModels */,
+				ACC3A48FE337016F1C9D9E27 /* Views */,
+			);
+			name = "Search"; sourceTree = "<group>";
+		};
+		46BF481140C968377F6F342C /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				46D720C0FB3506C01628F4FC /* SearchFilterViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		ACC3A48FE337016F1C9D9E27 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B08507AC0FA068F7E5738FDE /* FilterSheetView.swift */,
+				388AA08A6A15898E2173E528 /* SearchFilterView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		74E59D324CCFD73204C2CFD1 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				D320F7D8A0275F2B20C145C3 /* ViewModels */,
+				F5E5378123EBCA859A630400 /* Views */,
+			);
+			name = "Settings"; sourceTree = "<group>";
+		};
+		D320F7D8A0275F2B20C145C3 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				D6FF1B3671D132E839123353 /* SettingsViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		F5E5378123EBCA859A630400 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				32B90052E4F6A4D5528293F8 /* PrivacyInfoView.swift */,
+				1DF8639A24F5EE7EEEDA0C0F /* SettingsView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		FC784B401EC05DC8F778D8B3 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3EA3DD662BDA47059650ACF7 /* Assets.xcassets */,
+				6DF4B29A628A3FF0321E7481 /* Info.plist */,
+			);
+			name = "Resources"; sourceTree = "<group>";
+		};
+		27376E0C7D98A85EF39644D5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A5A79D29DE49394176218F28 /* DailyMoodJournal.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DB355528E0C9446E0DD98E96 /* DailyMoodJournal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 11C5A2B9446FB257D430F827 /* Build configuration list for PBXNativeTarget "DailyMoodJournal" */;
+			buildPhases = (
+				CDBAA4CFDE304E0C4B3617D7 /* Sources */,
+				0B8DA9AA4AA8CA652E3473FA /* Frameworks */,
+				0C6924F3086872EF42E191E9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DailyMoodJournal;
+			productName = DailyMoodJournal;
+			productReference = A5A79D29DE49394176218F28 /* DailyMoodJournal.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CF929F03277BA85616CD39AA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+			};
+			buildConfigurationList = C6A90BBDAB5647F0B4F217EA /* Build configuration list for PBXProject "DailyMoodJournal" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 171D6C198AE40ED4A040BB61;
+			productRefGroup = 27376E0C7D98A85EF39644D5 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DB355528E0C9446E0DD98E96 /* DailyMoodJournal */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0C6924F3086872EF42E191E9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8D07C045E174FA1F8CAEF298 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CDBAA4CFDE304E0C4B3617D7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5737108ECCC5A22EBDB6509B /* AppConfiguration.swift */,
+				37CCDE8E441FE7F9690045B6 /* DailyMoodJournalApp.swift */,
+				BF935C26D65BF56DB188C04D /* RootTabView.swift */,
+				3B759E161CE9E81D8A690270 /* CharacterCounterView.swift */,
+				602ECBEEABF0435EBFDD06D5 /* EmptyStateView.swift */,
+				42703AC1948460DD6E982F7D /* MoodBadgeView.swift */,
+				41F6265520CBCD1FDDB2C1B0 /* StatusBadgeView.swift */,
+				57010963F4FB0BF49E9EF853 /* Theme.swift */,
+				38CA70EFCA583212059E7A0C /* Date+Extensions.swift */,
+				299BA0DF9754B4A270A8C328 /* AppLockManager.swift */,
+				9217758E49268E136FB2C775 /* BiometricService.swift */,
+				5B17D68288BA3BEC45032A5A /* KeychainService.swift */,
+				53C7368222DC138D5D993F31 /* NotificationToken.swift */,
+				A0943B1B8F698F45C26FEA72 /* ValidationError.swift */,
+				47C4D57EE2EF2BEAC52C416A /* EntryStatus.swift */,
+				DD120DE107F8290C11C017B6 /* JournalCategory.swift */,
+				BFC81CED23380D2B315F80AE /* JournalEntry.swift */,
+				D2BDE4F0C90E9B256C347C70 /* Mood.swift */,
+				36907D8E09E1FFA8AF6B0029 /* DashboardStatistics.swift */,
+				F47B820986BFBD2D581E24FE /* JournalFilter.swift */,
+				A562DA490CF1700DA92D0F70 /* JournalRepository.swift */,
+				7ED80611D2459A8754B16AF5 /* RemoteJournalRepository.swift */,
+				9F70E0581CA2C900AF158DD5 /* AppLockViewModel.swift */,
+				EC2F7CB1FC874E8E8B39FEDC /* AppLockView.swift */,
+				A671943C12979633709826C0 /* LaunchSplashView.swift */,
+				5D6CB81CED0817D110F09061 /* PasscodeSetupSheet.swift */,
+				DAC06EB88D1E5576E65E42D7 /* DashboardViewModel.swift */,
+				86664C7C1FB460447F16D729 /* DashboardView.swift */,
+				A464EF01F253E46BAFBCBA7F /* MoodDistributionCardView.swift */,
+				2A11312D5464CBB6A8D60310 /* StatCardView.swift */,
+				04D3B8537FDD14CD749EEF9A /* JournalDetailViewModel.swift */,
+				31144C1224B4CF116A64B095 /* JournalDetailView.swift */,
+				86F8DEA32047913B049F260E /* JournalEditorViewModel.swift */,
+				D2EDE10C7668569373363BBB /* JournalEditorView.swift */,
+				767FCE07F19A04A032BF2F04 /* JournalListViewModel.swift */,
+				FBC6D8EEC8F4A4F50A6D3763 /* JournalListView.swift */,
+				0C248A114FAB0B367C3E1DEF /* JournalRowView.swift */,
+				70A444E125DEFD418A04A9C7 /* SearchFilterViewModel.swift */,
+				2A64A606EDA5AD85EA0A3EDF /* FilterSheetView.swift */,
+				C7177FD134EF9CB44334C987 /* SearchFilterView.swift */,
+				603817F906481A1C671E4B16 /* SettingsViewModel.swift */,
+				3209DD62CD01FFDF49E4DEB2 /* PrivacyInfoView.swift */,
+				A9558B8C4BB8B2050D929811 /* SettingsView.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		981EB8DAFC83E868621991F6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4E1DB254493716C2891DA8FA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		592082B555E313494AF92246 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DailyMoodJournal/Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Daily Mood Journal";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailymoodjournal.javaclient;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		BBDE2CA8DCA50EFE424506B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DailyMoodJournal/Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Daily Mood Journal";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailymoodjournal.javaclient;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C6A90BBDAB5647F0B4F217EA /* Build configuration list for PBXProject "DailyMoodJournal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				981EB8DAFC83E868621991F6 /* Debug */,
+				4E1DB254493716C2891DA8FA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		11C5A2B9446FB257D430F827 /* Build configuration list for PBXNativeTarget "DailyMoodJournal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				592082B555E313494AF92246 /* Debug */,
+				BBDE2CA8DCA50EFE424506B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = CF929F03277BA85616CD39AA /* Project object */;
+}

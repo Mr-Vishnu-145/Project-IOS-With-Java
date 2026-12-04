@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.dailymoodjournal.JournalEntryControllerTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.457 s -- in com.dailymoodjournal.JournalEntryControllerTest

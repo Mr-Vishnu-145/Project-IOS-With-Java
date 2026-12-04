@@ -1,0 +1,154 @@
+import SwiftUI
+
+struct DashboardView: View {
+    @State var viewModel: DashboardViewModel
+    let repository: any JournalRepository
+    let onViewAllEntries: () -> Void
+
+    @State private var showingNewEntrySheet = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    headerSection
+
+                    if let errorMessage = viewModel.errorMessage {
+                        Text(errorMessage)
+                            .font(.subheadline)
+                            .foregroundStyle(.red)
+                            .journalCardStyle()
+                    }
+
+                    statsGridSection
+                    addJournalCTA
+
+                    if viewModel.statistics.totalEntries == 0 {
+                        EmptyStateView(
+                            systemImage: "sparkles",
+                            title: "Start Your Reflection Journey",
+                            message: "Log how you're feeling today and store reflections in your Java + MySQL backend.",
+                            actionTitle: "Write First Entry",
+                            action: { showingNewEntrySheet = true }
+                        )
+                    } else {
+                        MoodDistributionCardView(
+                            moodCounts: viewModel.statistics.moodDistribution,
+                            totalEntries: viewModel.statistics.totalEntries
+                        )
+                        recentEntriesSection
+                    }
+                }
+                .padding()
+            }
+            .background(AppTheme.screenBackground.ignoresSafeArea())
+            .navigationTitle("Dashboard")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingNewEntrySheet = true } label: {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(AppTheme.accent)
+                    }
+                    .accessibilityLabel("Add Journal Entry")
+                }
+            }
+            .sheet(isPresented: $showingNewEntrySheet, onDismiss: {
+                Task { await viewModel.loadDashboard() }
+            }) {
+                JournalEditorView(
+                    viewModel: JournalEditorViewModel(mode: .create, repository: repository)
+                )
+            }
+            .task {
+                await viewModel.loadDashboard()
+            }
+            .refreshable {
+                await viewModel.loadDashboard()
+            }
+        }
+    }
+
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(viewModel.greeting()).font(.title.bold())
+            Text(viewModel.formattedDate()).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var statsGridSection: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                StatCardView(title: "Total Entries", value: "\(viewModel.statistics.totalEntries)", systemImage: "books.vertical.fill", tint: AppTheme.accent)
+                StatCardView(title: "This Week", value: "\(viewModel.statistics.entriesThisWeek)", systemImage: "calendar.badge.clock", tint: AppTheme.warmAmber)
+            }
+
+            if viewModel.statistics.totalEntries > 0 {
+                HStack(spacing: 12) {
+                    miniPill(label: "Published", count: viewModel.statistics.publishedCount, tint: EntryStatus.published.badgeColor)
+                    miniPill(label: "Drafts", count: viewModel.statistics.draftCount, tint: EntryStatus.draft.badgeColor)
+                    miniPill(label: "Pinned", count: viewModel.statistics.pinnedCount, tint: AppTheme.warmAmber)
+                }
+            }
+        }
+    }
+
+    private func miniPill(label: String, count: Int, tint: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(tint).frame(width: 7, height: 7)
+            Text("\(count) \(label)")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(AppTheme.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+    }
+
+    private var addJournalCTA: some View {
+        Button { showingNewEntrySheet = true } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "square.and.pencil").font(.headline)
+                Text("Add Journal Entry").font(.headline)
+                Spacer()
+                Image(systemName: "chevron.right").font(.subheadline.weight(.semibold))
+            }
+            .padding()
+            .background(AppTheme.accent)
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
+        }
+    }
+
+    private var recentEntriesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Recent Entries").font(.headline)
+                Spacer()
+                Button("View All") { onViewAllEntries() }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+            }
+
+            VStack(spacing: 10) {
+                ForEach(viewModel.statistics.recentEntries) { entry in
+                    NavigationLink {
+                        JournalDetailView(
+                            viewModel: JournalDetailViewModel(entry: entry, repository: repository),
+                            repository: repository
+                        )
+                    } label: {
+                        JournalRowView(entry: entry)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
