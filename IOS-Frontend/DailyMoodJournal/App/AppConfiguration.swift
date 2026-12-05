@@ -6,7 +6,7 @@ enum AppConfiguration {
     static let shortName = "Daily Mood Journal"
     static let bundleIdentifier = "com.dailymoodjournal.javaclient"
 
-    /// Base URL for the hosted Java Spring Boot + PostgreSQL REST API on Render.
+    /// Base URL for the hosted Java Spring Boot + Turso REST API on Render.
     static let apiBaseURL = URL(string: "https://project-ios-with-java.onrender.com/api/entries")!
 
     static let maxTitleLength = 120

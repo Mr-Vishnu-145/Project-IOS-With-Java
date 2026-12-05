@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Mood & Journal Reflection Log — Java + PostgreSQL</title>
+  <title>Daily Mood & Journal Reflection Log — Java + Turso</title>
   <style>
     :root {
       --page-bg: #ebe7de;
@@ -219,15 +219,15 @@
 <body>
   <div class="layout">
     <aside class="panel">
-      <span class="badge">Java 21 + Spring Boot + PostgreSQL</span>
+      <span class="badge">Java 21 + Spring Boot + Turso</span>
       <h2 style="margin:10px 0 6px;font-size:18px;">Daily Mood &amp; Journal Reflection Log</h2>
       <p class="muted" style="line-height:1.5;margin:0 0 14px;">
-        Same portrait iPhone experience connected directly to the Java REST API (<code>/api/entries</code>) and persisted in PostgreSQL (<code>neondb.journal_entries</code>).
+        Same portrait iPhone experience connected directly to the Java REST API (<code>/api/entries</code>) and persisted in Turso libSQL (<code>journal_entries</code>).
       </p>
       <div id="apiStatus" class="muted" style="margin-bottom:12px;">Checking backend connection...</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <button class="btn btn-primary" onclick="openEditor()">+ New Entry</button>
-        <button class="btn btn-ghost" onclick="refreshCurrent()">Refresh from PostgreSQL</button>
+        <button class="btn btn-ghost" onclick="refreshCurrent()">Refresh from Turso</button>
       </div>
     </aside>
 
@@ -237,7 +237,7 @@
           <div class="status-bar">
             <span>9:41</span>
             <div class="island"></div>
-            <span>PostgreSQL</span>
+            <span>Turso</span>
           </div>
 
           <div id="viewport" class="viewport"></div>
@@ -349,7 +349,7 @@
           params.set("sortBy", state.searchSort);
           state.entries = await api(`/api/entries?${params.toString()}`);
         }
-        statusEl.textContent = "Connected to Java Spring Boot + PostgreSQL API.";
+        statusEl.textContent = "Connected to Java Spring Boot + Turso API.";
       } catch (err) {
         state.error = err.message;
         statusEl.textContent = "Backend error: " + err.message;
@@ -467,7 +467,7 @@
             <div class="card" style="text-align:center;padding:24px;">
               <div style="font-size:28px;margin-bottom:8px;">✨</div>
               <strong>Start Your Reflection Journey</strong>
-              <p class="muted">Create your first entry to store it in PostgreSQL.</p>
+              <p class="muted">Create your first entry to store it in Turso.</p>
               <button class="btn btn-primary" onclick="openEditor()">Write First Entry</button>
             </div>
           ` : `
@@ -492,7 +492,7 @@
               <option value="createdOldestFirst" ${state.listSort==="createdOldestFirst"?"selected":""}>Created (Oldest)</option>
             </select>
           </div>
-          ${state.entries.length === 0 ? `<div class="card" style="text-align:center;"><strong>No Journal Entries Yet</strong><p class="muted">Tap + to create an entry in PostgreSQL.</p></div>` : `
+          ${state.entries.length === 0 ? `<div class="card" style="text-align:center;"><strong>No Journal Entries Yet</strong><p class="muted">Tap + to create an entry in Turso.</p></div>` : `
             ${pinned.length ? `<div class="muted" style="font-weight:700;color:var(--dmj-amber);margin-bottom:6px;">📌 PINNED</div>` + pinned.map(renderEntryCard).join("") : ""}
             ${others.length ? `<div class="muted" style="font-weight:700;margin:8px 0 6px;">ENTRIES</div>` + others.map(renderEntryCard).join("") : ""}
           `}
@@ -547,7 +547,7 @@
             </div>
           </div>
           <div class="card">
-            <strong style="font-size:13px;">PostgreSQL Journal Data</strong>
+            <strong style="font-size:13px;">Turso Journal Data</strong>
             <div style="display:flex;justify-content:space-between;margin-top:8px;" class="muted"><span>Total Entries</span><strong>${d.totalEntries}</strong></div>
             <div style="display:flex;justify-content:space-between;margin-top:6px;" class="muted"><span>Published / Drafts</span><strong>${d.publishedCount} / ${d.draftCount}</strong></div>
             <div style="display:flex;justify-content:space-between;margin-top:6px;margin-bottom:10px;" class="muted"><span>Pinned</span><strong>${d.pinnedCount}</strong></div>
@@ -556,7 +556,7 @@
           <div class="card">
             <strong style="font-size:13px;">Backend &amp; Database</strong>
             <p class="muted" style="margin:6px 0 0;line-height:1.5;">
-              Connected to Java 21 Spring Boot REST API and PostgreSQL database <code>neondb</code>.
+              Connected to Java 21 Spring Boot REST API and Turso (libSQL) database.
             </p>
           </div>
         `;
@@ -608,14 +608,14 @@
     }
 
     async function deleteSingle(id) {
-      if (!confirm("Permanently delete this journal entry from PostgreSQL?")) return;
+      if (!confirm("Permanently delete this journal entry from Turso?")) return;
       await api(`/api/entries/${encodeURIComponent(id)}`, { method: "DELETE" });
       state.detailId = null;
       refreshCurrent();
     }
 
     async function clearAllFromDatabase() {
-      if (!confirm("Permanently delete ALL journal entries from PostgreSQL?")) return;
+      if (!confirm("Permanently delete ALL journal entries from Turso?")) return;
       await api("/api/entries", { method: "DELETE" });
       refreshCurrent();
     }
@@ -706,7 +706,7 @@
         } else {
           await api("/api/entries", { method: "POST", body: JSON.stringify(payload) });
         }
-        renderModal(null, "Saved to PostgreSQL!");
+        renderModal(null, "Saved to Turso!");
         setTimeout(() => { closeModal(); refreshCurrent(); }, 450);
       } catch (err) {
         renderModal(err.message, null);
