@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import api from '../services/api';
+import api, { clearJwtSession, getStoredAccessToken, storeJwtSession } from '../services/api';
 import { loginAdmin, logoutAdmin } from '../services/authService';
 import { createPrompt, updateUserStatus } from '../services/adminService';
 import { AuthProvider } from '../hooks/useAuth';
@@ -24,16 +24,20 @@ vi.mock('../services/api', async (importOriginal) => {
   };
 });
 
-describe('Admin Panel Authentication & Authorization', () => {
+describe('Admin Panel JWT Authentication & Authorization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    clearJwtSession();
   });
 
-  it('uses HttpOnly cookie login without persisting tokens in localStorage', async () => {
+  it('stores JWT and refresh tokens in sessionStorage (never localStorage) on ADMIN login', async () => {
     api.post.mockResolvedValueOnce({
       data: {
-        tokenType: 'Cookie',
+        accessToken: 'jwt-admin-token',
+        refreshToken: 'refresh-admin-token',
+        tokenType: 'Bearer',
         user: { id: 'adm-1', email: 'admin@test.com', displayName: 'Admin', role: 'ADMIN' },
       },
     });
@@ -42,17 +46,20 @@ describe('Admin Panel Authentication & Authorization', () => {
     expect(api.post).toHaveBeenCalledWith('/auth/login', {
       email: 'admin@test.com',
       password: 'StrongAdmin123!',
-      useHttpOnlyCookie: true,
     });
     expect(result.user.role).toBe('ADMIN');
+    expect(getStoredAccessToken()).toBe('jwt-admin-token');
     expect(window.localStorage.getItem('calmpulse_admin_token')).toBeNull();
+    expect(window.localStorage.getItem('calmpulse_admin_access_token')).toBeNull();
   });
 
-  it('rejects non-admin accounts and revokes the cookie session', async () => {
+  it('rejects non-admin accounts and revokes their JWT token via /auth/logout', async () => {
     api.post
       .mockResolvedValueOnce({
         data: {
-          tokenType: 'Cookie',
+          accessToken: 'jwt-user-token',
+          refreshToken: 'refresh-user-token',
+          tokenType: 'Bearer',
           user: { id: 'usr-1', email: 'user@test.com', displayName: 'User', role: 'USER' },
         },
       })
@@ -61,13 +68,15 @@ describe('Admin Panel Authentication & Authorization', () => {
     await expect(loginAdmin('user@test.com', 'StrongUser123!')).rejects.toMatchObject({
       code: 'NOT_ADMIN',
     });
-    expect(api.post).toHaveBeenCalledWith('/auth/logout', {}, { skipExpiredEvent: true });
+    expect(api.post).toHaveBeenCalledWith(
+      '/auth/logout',
+      { refreshToken: 'refresh-user-token' },
+      { headers: { Authorization: 'Bearer jwt-user-token' }, skipExpiredEvent: true }
+    );
+    expect(getStoredAccessToken()).toBeNull();
   });
 
   it('redirects unauthenticated users to /login when accessing protected admin routes', async () => {
-    api.get.mockRejectedValueOnce({ response: { status: 401 } });
-    api.post.mockRejectedValueOnce({ response: { status: 401 } });
-
     render(
       <MemoryRouter initialEntries={['/dashboard']}>
         <AuthProvider>
@@ -93,7 +102,8 @@ describe('Admin Panel Authentication & Authorization', () => {
     expect(screen.queryByText(/Admin Dashboard Secret View/i)).not.toBeInTheDocument();
   });
 
-  it('redirects normal non-admin sessions to /access-denied', async () => {
+  it('redirects normal non-admin sessions to /access-denied and clears tokens', async () => {
+    storeJwtSession('jwt-user', 'ref-user', { id: 'usr-2', email: 'ordinary@test.com', role: 'USER' });
     api.get.mockResolvedValueOnce({
       data: { id: 'usr-2', email: 'ordinary@test.com', role: 'USER' },
     });
@@ -121,15 +131,16 @@ describe('Admin Panel Authentication & Authorization', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /Access Denied/i })).toBeInTheDocument();
     });
+    expect(getStoredAccessToken()).toBeNull();
   });
 
-  it('allows authenticated ADMIN login form submission and triggers logout/expired redirects', async () => {
-    api.get.mockRejectedValueOnce({ response: { status: 401 } });
+  it('allows authenticated ADMIN login form submission and handles session expiry + logout', async () => {
     api.post
-      .mockRejectedValueOnce({ response: { status: 401 } })
       .mockResolvedValueOnce({
         data: {
-          tokenType: 'Cookie',
+          accessToken: 'jwt-admin-1',
+          refreshToken: 'ref-admin-1',
+          tokenType: 'Bearer',
           user: { id: 'adm-1', email: 'admin@test.com', role: 'ADMIN' },
         },
       })
@@ -168,15 +179,22 @@ describe('Admin Panel Authentication & Authorization', () => {
     await waitFor(() => {
       expect(screen.getByText(/Loaded Admin Dashboard/i)).toBeInTheDocument();
     });
+    expect(getStoredAccessToken()).toBe('jwt-admin-1');
 
-    // Session expired event redirects back to /login
+    // Session expired event clears session and redirects back to /login
     window.dispatchEvent(new CustomEvent('admin-session-expired'));
     await waitFor(() => {
       expect(screen.getByText(/Your session expired or was revoked/i)).toBeInTheDocument();
     });
 
+    storeJwtSession('jwt-admin-1', 'ref-admin-1', { id: 'adm-1', email: 'admin@test.com', role: 'ADMIN' });
     await logoutAdmin();
-    expect(api.post).toHaveBeenCalledWith('/auth/logout', {}, { skipExpiredEvent: true });
+    expect(api.post).toHaveBeenCalledWith(
+      '/auth/logout',
+      { refreshToken: 'ref-admin-1' },
+      { headers: { Authorization: 'Bearer jwt-admin-1' }, skipExpiredEvent: true }
+    );
+    expect(getStoredAccessToken()).toBeNull();
   });
 
   it('calls authorized admin CRUD endpoints correctly', async () => {

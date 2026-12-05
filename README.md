@@ -5,8 +5,8 @@ A privacy-first journaling ecosystem consisting of a native SwiftUI iOS applicat
 ## Project Structure
 
 - `IOS-Frontend/` — Native Swift / SwiftUI MVVM iOS app with account authentication (`Welcome`, `Login`, `Signup`, `Forgot Password`, `Reset Password`), Keychain credential storage, native `LocalAuthentication` Face ID unlock, App Switcher blur, journaling, mood tracking, streaks, memories, reflection prompts, and Calm Corner.
-- `IOS-Backend/` — Java 21 + Spring Boot 3 REST API backed by PostgreSQL (Neon), Flyway-style SQL migrations (`V2`, `V3`, `V4`), Spring Security RBAC, BCrypt hashing, HMAC-SHA256 JWT access tokens, single-use rotating refresh tokens, HttpOnly cookie + CSRF browser auth, rate limiting, and optional SMTP password recovery.
-- `Admin-Panel/` — Standalone React + Vite + Tailwind CSS + Recharts administrative console using Axios with `HttpOnly` cookie sessions (`XSRF-TOKEN` protection) and silent token refresh.
+- `IOS-Backend/` — Java 21 + Spring Boot 3 REST API backed by PostgreSQL (Neon), Flyway-style SQL migrations (`V2`, `V3`, `V4`), Spring Security RBAC, BCrypt hashing, HMAC-SHA256 JWT access tokens, single-use rotating refresh tokens, optional HttpOnly cookie + CSRF browser auth, rate limiting, and optional SMTP password recovery.
+- `Admin-Panel/` — Standalone React + Vite + Tailwind CSS + Recharts administrative console using Axios with `Authorization: Bearer <jwt>` tokens, `sessionStorage` session scoping, and silent `/api/auth/refresh` token rotation.
 - `.env.example` — Environment template (copy to `.env`; never commit `.env`).
 
 ## Security, Authentication & Privacy Highlights

@@ -5,13 +5,13 @@ Standalone React + Vite + Tailwind CSS administration web console connected dire
 ## Architecture & Authentication
 
 - **Separate Frontend Application (`Admin-Panel/`):** Kept completely decoupled from the SwiftUI native app (`IOS-Frontend/`) and Java Spring Boot API (`IOS-Backend/`).
-- **HttpOnly Cookie + CSRF Sessions:** Calls `POST /api/auth/login` with `useHttpOnlyCookie: true` (`withCredentials: true`), authenticating via server-set `HttpOnly; SameSite=Lax` JWT cookies (`dmj_access_token` and `dmj_refresh_token`) plus `X-XSRF-TOKEN` double-submit CSRF protection—never storing tokens in `localStorage`.
-- **Silent Refresh & Role Enforcement:** Automatically rotates expired access tokens once via `POST /api/auth/refresh`, rejects non-`ADMIN` accounts by revoking the session and routing to `/access-denied`, and enforces `hasRole('ADMIN')` on every backend `/api/admin/**` route.
+- **Bearer JWT + Refresh Token Sessions:** Calls `POST /api/auth/login` to receive a short-lived HMAC-SHA256 JWT `accessToken` and rotating single-use `refreshToken`, keeping session state scoped to browser `sessionStorage` (never `localStorage`) and attaching `Authorization: Bearer <token>` on Axios requests.
+- **Silent Refresh & Role Enforcement:** Automatically rotates expired access tokens once via `POST /api/auth/refresh`, rejects non-`ADMIN` accounts by immediately revoking their token on the backend and routing to `/access-denied`, and enforces `hasRole('ADMIN')` on every backend `/api/admin/**` route.
 - **Privacy by Design:** Administrators cannot inspect private journal titles, notes, reflection responses, or individual mood histories. Aggregated analytics suppress small cohorts below `app.privacy.min-analytics-group-size` (default `3`).
 
 ## Setup & Running Locally
 
-1. Copy `.env.example` to `.env` if you need a custom backend API URL (never place secrets in `VITE_*` variables).
+1. Copy `.env.example` to `.env` if you need a custom backend URL or Vite proxy target (never place secrets in `VITE_*` variables).
 2. Install dependencies:
    ```bash
    npm install

@@ -1,14 +1,15 @@
 import axios from 'axios';
 
-const LEGACY_TOKEN_KEY = 'calmpulse_admin_token';
-const LEGACY_USER_KEY = 'calmpulse_admin_user';
+const ACCESS_TOKEN_KEY = 'calmpulse_admin_access_token';
+const REFRESH_TOKEN_KEY = 'calmpulse_admin_refresh_token';
+const USER_KEY = 'calmpulse_admin_user';
+const LEGACY_LOCAL_KEYS = ['calmpulse_admin_token', 'calmpulse_admin_user'];
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const api = axios.create({
   baseURL,
   timeout: 15000,
-  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -18,23 +19,52 @@ let refreshPromise = null;
 
 export function clearLegacyStorage() {
   if (typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.removeItem(LEGACY_TOKEN_KEY);
-    window.localStorage.removeItem(LEGACY_USER_KEY);
+    LEGACY_LOCAL_KEYS.forEach((key) => window.localStorage.removeItem(key));
   }
 }
 
-export function readCookie(name) {
-  if (typeof document === 'undefined') return null;
-  const cookies = document.cookie ? document.cookie.split('; ') : [];
-  for (const cookie of cookies) {
-    const idx = cookie.indexOf('=');
-    if (idx === -1) continue;
-    const key = decodeURIComponent(cookie.slice(0, idx));
-    if (key === name) {
-      return decodeURIComponent(cookie.slice(idx + 1));
-    }
+export function getStoredAccessToken() {
+  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  return window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getStoredRefreshToken() {
+  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  return window.sessionStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function getStoredUser() {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null;
+    const raw = window.sessionStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
-  return null;
+}
+
+export function storeJwtSession(accessToken, refreshToken, user) {
+  clearLegacyStorage();
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  if (accessToken) {
+    window.sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  }
+  if (refreshToken) {
+    window.sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  } else {
+    window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+  }
+  if (user) {
+    window.sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  }
+}
+
+export function clearJwtSession() {
+  clearLegacyStorage();
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+  window.sessionStorage.removeItem(USER_KEY);
 }
 
 export function extractErrorMessage(error, fallback = 'An unexpected error occurred.') {
@@ -49,17 +79,17 @@ export function extractErrorMessage(error, fallback = 'An unexpected error occur
     return 'Request timed out. Please verify the backend server is reachable.';
   }
   if (!error.response) {
-    return 'Cannot reach the Spring Boot backend. Check that it is running on port 8080.';
+    return 'Cannot reach the Spring Boot backend. Check that it is running.';
   }
   return error.message || fallback;
 }
 
 api.interceptors.request.use((config) => {
-  const method = (config.method || 'get').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const xsrf = readCookie('XSRF-TOKEN');
-    if (xsrf) {
-      config.headers['X-XSRF-TOKEN'] = xsrf;
+  const token = getStoredAccessToken();
+  if (token) {
+    config.headers = config.headers || {};
+    if (!config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
   }
   return config;
@@ -77,24 +107,41 @@ api.interceptors.response.use(
       requestUrl.includes('/auth/me');
 
     if (status === 401 && !isAuthEndpoint && !originalConfig._retried) {
-      originalConfig._retried = true;
-      try {
-        if (!refreshPromise) {
-          refreshPromise = api.post('/auth/refresh', {}).finally(() => {
-            refreshPromise = null;
-          });
+      const refreshToken = getStoredRefreshToken();
+      if (refreshToken) {
+        originalConfig._retried = true;
+        try {
+          if (!refreshPromise) {
+            refreshPromise = api
+              .post('/auth/refresh', { refreshToken }, { skipExpiredEvent: true })
+              .then((res) => {
+                const payload = res.data;
+                if (!payload?.accessToken || payload?.user?.role !== 'ADMIN') {
+                  throw new Error('Refresh returned unauthorized role or missing token.');
+                }
+                storeJwtSession(payload.accessToken, payload.refreshToken, payload.user);
+                return payload.accessToken;
+              })
+              .finally(() => {
+                refreshPromise = null;
+              });
+          }
+          const nextToken = await refreshPromise;
+          originalConfig.headers = {
+            ...(originalConfig.headers || {}),
+            Authorization: `Bearer ${nextToken}`,
+          };
+          return api(originalConfig);
+        } catch (refreshErr) {
+          clearJwtSession();
+          window.dispatchEvent(new CustomEvent('admin-session-expired'));
+          return Promise.reject(refreshErr);
         }
-        await refreshPromise;
-        return api(originalConfig);
-      } catch (refreshErr) {
-        clearLegacyStorage();
-        window.dispatchEvent(new CustomEvent('admin-session-expired'));
-        return Promise.reject(refreshErr);
       }
     }
 
     if (status === 401 && !requestUrl.includes('/auth/login') && !originalConfig.skipExpiredEvent) {
-      clearLegacyStorage();
+      clearJwtSession();
       window.dispatchEvent(new CustomEvent('admin-session-expired'));
     } else if (
       status === 403 &&

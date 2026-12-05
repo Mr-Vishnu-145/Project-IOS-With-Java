@@ -1,22 +1,46 @@
-import api, { clearLegacyStorage } from './api';
+import api, {
+  clearJwtSession,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  storeJwtSession,
+} from './api';
 
 export async function loginAdmin(email, password) {
-  clearLegacyStorage();
-  const { data } = await api.post('/auth/login', {
-    email,
-    password,
-    useHttpOnlyCookie: true,
-  });
-  if (data?.user?.role !== 'ADMIN') {
-    await logoutAdmin();
+  clearJwtSession();
+  const { data } = await api.post('/auth/login', { email, password });
+
+  if (data?.user?.role !== 'ADMIN' || !data?.accessToken) {
+    if (data?.accessToken) {
+      try {
+        await api.post(
+          '/auth/logout',
+          { refreshToken: data.refreshToken },
+          {
+            headers: { Authorization: `Bearer ${data.accessToken}` },
+            skipExpiredEvent: true,
+          }
+        );
+      } catch {
+        // Best-effort revocation of non-admin token
+      }
+    }
+    clearJwtSession();
     const deniedError = new Error('Access denied: Administrator privileges are required to sign in here.');
     deniedError.code = 'NOT_ADMIN';
     throw deniedError;
   }
+
+  storeJwtSession(data.accessToken, data.refreshToken, data.user);
   return data;
 }
 
 export async function fetchCurrentUser() {
+  const accessToken = getStoredAccessToken();
+  const refreshToken = getStoredRefreshToken();
+  if (!accessToken && !refreshToken) {
+    return null;
+  }
+
   try {
     const { data } = await api.get('/auth/me', { skipExpiredEvent: true });
     if (data?.role !== 'ADMIN') {
@@ -25,21 +49,29 @@ export async function fetchCurrentUser() {
       deniedError.code = 'NOT_ADMIN';
       throw deniedError;
     }
+    storeJwtSession(accessToken, refreshToken, data);
     return data;
   } catch (err) {
-    if (err?.response?.status === 401) {
-      // Try one silent HttpOnly refresh before giving up
+    if (err?.code === 'NOT_ADMIN') {
+      throw err;
+    }
+    if (err?.response?.status === 401 && refreshToken) {
       try {
-        await api.post('/auth/refresh', {}, { skipExpiredEvent: true });
-        const { data } = await api.get('/auth/me', { skipExpiredEvent: true });
-        if (data?.role !== 'ADMIN') {
-          await logoutAdmin();
+        const { data: refreshed } = await api.post(
+          '/auth/refresh',
+          { refreshToken },
+          { skipExpiredEvent: true }
+        );
+        if (refreshed?.user?.role !== 'ADMIN' || !refreshed?.accessToken) {
+          clearJwtSession();
           const deniedError = new Error('Administrator privileges are required.');
           deniedError.code = 'NOT_ADMIN';
           throw deniedError;
         }
-        return data;
+        storeJwtSession(refreshed.accessToken, refreshed.refreshToken, refreshed.user);
+        return refreshed.user;
       } catch (innerErr) {
+        clearJwtSession();
         if (innerErr?.code === 'NOT_ADMIN') {
           throw innerErr;
         }
@@ -51,11 +83,22 @@ export async function fetchCurrentUser() {
 }
 
 export async function logoutAdmin() {
+  const accessToken = getStoredAccessToken();
+  const refreshToken = getStoredRefreshToken();
   try {
-    await api.post('/auth/logout', {}, { skipExpiredEvent: true });
+    if (accessToken) {
+      await api.post(
+        '/auth/logout',
+        refreshToken ? { refreshToken } : {},
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          skipExpiredEvent: true,
+        }
+      );
+    }
   } catch {
-    // Ignore errors when clearing already-expired server cookies
+    // Ignore network/401 failures when wiping expired session
   } finally {
-    clearLegacyStorage();
+    clearJwtSession();
   }
 }

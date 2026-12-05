@@ -38,17 +38,20 @@ public class AuthController {
     private final CurrentUserProvider currentUserProvider;
     private final TokenHashingService tokenHashingService;
     private final boolean cookieSecureDefault;
+    private final String cookieSameSite;
 
     public AuthController(
             AuthService authService,
             CurrentUserProvider currentUserProvider,
             TokenHashingService tokenHashingService,
-            @Value("${app.security.cookie-secure:false}") boolean cookieSecureDefault
+            @Value("${app.security.cookie-secure:false}") boolean cookieSecureDefault,
+            @Value("${app.security.cookie-same-site:Lax}") String cookieSameSite
     ) {
         this.authService = authService;
         this.currentUserProvider = currentUserProvider;
         this.tokenHashingService = tokenHashingService;
         this.cookieSecureDefault = cookieSecureDefault;
+        this.cookieSameSite = (cookieSameSite == null || cookieSameSite.isBlank()) ? "Lax" : cookieSameSite.trim();
     }
 
     @PostMapping({"/register", "/signup"})
@@ -142,7 +145,7 @@ public class AuthController {
         ResponseCookie xsrfCookie = ResponseCookie.from(CookieCsrfFilter.XSRF_COOKIE_NAME, token)
                 .httpOnly(false)
                 .secure(secure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/")
                 .maxAge(Duration.ofDays(30))
                 .build();
@@ -164,7 +167,7 @@ public class AuthController {
         ResponseCookie accessCookie = ResponseCookie.from(JwtAuthenticationFilter.ACCESS_COOKIE_NAME, auth.accessToken())
                 .httpOnly(true)
                 .secure(secure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/api")
                 .maxAge(accessMaxAge)
                 .build();
@@ -172,7 +175,7 @@ public class AuthController {
         ResponseCookie refreshCookie = ResponseCookie.from(JwtAuthenticationFilter.REFRESH_COOKIE_NAME, auth.refreshToken())
                 .httpOnly(true)
                 .secure(secure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/api/auth")
                 .maxAge(refreshMaxAge)
                 .build();
@@ -181,7 +184,7 @@ public class AuthController {
         ResponseCookie csrfCookie = ResponseCookie.from(CookieCsrfFilter.XSRF_COOKIE_NAME, csrfToken)
                 .httpOnly(false)
                 .secure(secure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/")
                 .maxAge(refreshMaxAge)
                 .build();
@@ -194,11 +197,11 @@ public class AuthController {
     private void clearAuthCookies(HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         boolean secure = isSecureRequest(httpRequest);
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(JwtAuthenticationFilter.ACCESS_COOKIE_NAME, "")
-                .httpOnly(true).secure(secure).sameSite("Lax").path("/api").maxAge(0).build().toString());
+                .httpOnly(true).secure(secure).sameSite(cookieSameSite).path("/api").maxAge(0).build().toString());
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(JwtAuthenticationFilter.REFRESH_COOKIE_NAME, "")
-                .httpOnly(true).secure(secure).sameSite("Lax").path("/api/auth").maxAge(0).build().toString());
+                .httpOnly(true).secure(secure).sameSite(cookieSameSite).path("/api/auth").maxAge(0).build().toString());
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(CookieCsrfFilter.XSRF_COOKIE_NAME, "")
-                .httpOnly(false).secure(secure).sameSite("Lax").path("/").maxAge(0).build().toString());
+                .httpOnly(false).secure(secure).sameSite(cookieSameSite).path("/").maxAge(0).build().toString());
     }
 
     private boolean isSecureRequest(HttpServletRequest request) {
