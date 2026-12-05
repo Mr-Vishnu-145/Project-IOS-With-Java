@@ -167,6 +167,10 @@ final class RemoteAuthService: AuthServicing, @unchecked Sendable {
         let response: URLResponse
         do {
             (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw AuthError.networkUnavailable("Unable to connect to the server. Please check your internet connection.")
         }

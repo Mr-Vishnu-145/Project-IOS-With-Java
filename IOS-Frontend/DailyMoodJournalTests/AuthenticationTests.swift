@@ -13,6 +13,8 @@ private final class MockAuthService: AuthServicing, @unchecked Sendable {
     var resetPasswordResult: Result<String, Error> = .success("Password updated.")
 
     private(set) var logoutCalledCount = 0
+    private(set) var refreshCalledCount = 0
+    var yieldDuringRefresh: Bool = false
     private(set) var lastLogoutAccessToken: String?
     private(set) var lastLogoutRefreshToken: String?
 
@@ -27,6 +29,10 @@ private final class MockAuthService: AuthServicing, @unchecked Sendable {
     }
 
     func refresh(refreshToken: String) async throws -> AuthSessionResponse {
+        refreshCalledCount += 1
+        if yieldDuringRefresh {
+            await Task.yield()
+        }
         if let refreshResult { return try refreshResult.get() }
         throw AuthError.invalidCredentials("Refresh session expired.")
     }
@@ -354,5 +360,38 @@ final class AuthenticationTests: XCTestCase {
 
         manager.handleSceneDidBecomeActive(lockBehavior: .afterOneMinute, at: t0.addingTimeInterval(65))
         XCTAssertEqual(manager.authState, .biometricLocked(user: user))
+    }
+
+    func testConcurrentRefreshDeduplicatesSingleUseRefreshCalls() async throws {
+        let authService = MockAuthService()
+        authService.yieldDuringRefresh = true
+        let store = InMemoryAuthSessionStore()
+        let bio = MockBiometricAuthenticator()
+        let manager = AuthSessionManager(
+            authService: authService,
+            sessionStore: store,
+            biometricService: bio,
+            userDefaults: testDefaults
+        )
+
+        let user = sampleUser()
+        try store.saveSessionTokens(accessToken: "expired-jwt", refreshToken: "ref-once", user: user)
+        authService.refreshResult = .success(AuthSessionResponse(
+            accessToken: "fresh-jwt",
+            tokenType: "Bearer",
+            expiresAt: Date().addingTimeInterval(3600),
+            user: user,
+            refreshToken: "ref-next",
+            refreshExpiresAt: Date().addingTimeInterval(86400)
+        ))
+
+        async let firstToken = manager.refreshAccessTokenForAPI()
+        async let secondToken = manager.refreshAccessTokenForAPI()
+        let (t1, t2) = try await (firstToken, secondToken)
+
+        XCTAssertEqual(t1, "fresh-jwt")
+        XCTAssertEqual(t2, "fresh-jwt")
+        XCTAssertEqual(authService.refreshCalledCount, 1)
+        XCTAssertEqual(store.readRefreshToken(), "ref-next")
     }
 }

@@ -59,6 +59,7 @@ final class AuthSessionManager {
     private let userDefaults: UserDefaults
     private let notificationCenter: NotificationCenter
     private var expiryObserver: NotificationToken?
+    private var activeRefreshTask: Task<String, Error>?
 
     init(
         authService: any AuthServicing = RemoteAuthService(),
@@ -189,25 +190,37 @@ final class AuthSessionManager {
     }
 
     func refreshAccessTokenForAPI() async throws -> String {
-        guard let refreshToken = sessionStore.readRefreshToken() else {
-            expireSessionToLogin(message: "Your session has expired. Please sign in again.")
-            throw AuthError.invalidCredentials("Session expired.")
+        if let activeRefreshTask {
+            return try await activeRefreshTask.value
         }
 
-        do {
-            let refreshed = try await authService.refresh(refreshToken: refreshToken)
-            try persistAuthenticatedSession(refreshed, isFreshSignIn: false)
-            guard let newAccess = refreshed.accessToken else {
-                throw AuthError.server("Missing access token in refresh response.")
+        let task = Task<String, Error> { @MainActor in
+            guard let refreshToken = sessionStore.readRefreshToken() else {
+                expireSessionToLogin(message: "Your session has expired. Please sign in again.")
+                throw AuthError.invalidCredentials("Session expired.")
             }
-            return newAccess
-        } catch let err as AuthError where err.isAuthenticationRejection {
-            expireSessionToLogin(message: err.localizedDescription)
-            throw err
+
+            do {
+                let refreshed = try await authService.refresh(refreshToken: refreshToken)
+                try persistAuthenticatedSession(refreshed, isFreshSignIn: false)
+                guard let newAccess = refreshed.accessToken else {
+                    throw AuthError.server("Missing access token in refresh response.")
+                }
+                return newAccess
+            } catch let err as AuthError where err.isAuthenticationRejection {
+                expireSessionToLogin(message: err.localizedDescription)
+                throw err
+            }
         }
+
+        activeRefreshTask = task
+        defer { activeRefreshTask = nil }
+        return try await task.value
     }
 
     func logout(notifyServer: Bool = true) async {
+        activeRefreshTask?.cancel()
+        activeRefreshTask = nil
         let accessToken = sessionStore.readAccessToken()
         let refreshToken = sessionStore.readRefreshToken()
 

@@ -24,6 +24,7 @@ struct DailyMoodJournalApp: App {
     @State private var appLockManager = AppLockManager()
     @State private var themeManager = ThemeManager()
     @State private var reminderManager = ReminderManager()
+    @State private var hasStartedLaunchSequence = false
 
     private let authService: any AuthServicing = RemoteAuthService()
 
@@ -46,10 +47,6 @@ struct DailyMoodJournalApp: App {
                 Group {
                     if appLockManager.isShowingLaunchSplash {
                         LaunchSplashView()
-                            .task {
-                                await appLockManager.completeLaunchSplash()
-                                await authSessionManager.restoreSessionOnLaunch()
-                            }
                     } else {
                         switch authSessionManager.authState {
                         case .restoring:
@@ -98,6 +95,21 @@ struct DailyMoodJournalApp: App {
 
                 if shouldObscurePreview {
                     privacySwitcherCover
+                }
+            }
+            .task {
+                guard !hasStartedLaunchSequence else { return }
+                hasStartedLaunchSequence = true
+                async let splashDelay: Void = appLockManager.completeLaunchSplash(autoPromptBiometrics: false)
+                await authSessionManager.restoreSessionOnLaunch()
+                _ = await splashDelay
+
+                if case .authenticated = authSessionManager.authState,
+                   appLockManager.isAppLockEnabled,
+                   appLockManager.isLocked,
+                   appLockManager.isBiometricUnlockEnabled,
+                   appLockManager.biometricAvailability.isAvailable {
+                    await appLockManager.unlockWithBiometrics()
                 }
             }
             .sheet(isPresented: Binding(

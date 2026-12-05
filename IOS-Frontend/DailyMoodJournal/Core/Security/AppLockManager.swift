@@ -93,11 +93,11 @@ final class AppLockManager {
 
     // MARK: - Lifecycle
 
-    func completeLaunchSplash() async {
+    func completeLaunchSplash(autoPromptBiometrics: Bool = true) async {
         try? await Task.sleep(for: .milliseconds(650))
         isShowingLaunchSplash = false
 
-        if isAppLockEnabled && isLocked && isBiometricUnlockEnabled && biometricAvailability.isAvailable {
+        if autoPromptBiometrics && isAppLockEnabled && isLocked && isBiometricUnlockEnabled && biometricAvailability.isAvailable {
             await unlockWithBiometrics()
         }
     }

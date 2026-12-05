@@ -5,18 +5,24 @@ import com.dailymoodjournal.exception.TooManyRequestsException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(ResourceNotFoundException ex) {
@@ -68,6 +74,26 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
         return buildError(HttpStatus.BAD_REQUEST, "Malformed JSON or invalid field value.");
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<Map<String, Object>> handleDataAccess(DataAccessException ex) {
+        log.error("Database error type={}: {}", ex.getClass().getSimpleName(), ex.getMostSpecificCause().getMessage());
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "A database error occurred while processing the request.");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
+        if (ex instanceof ErrorResponse err) {
+            HttpStatus status = HttpStatus.resolve(err.getStatusCode().value());
+            HttpStatus resolved = status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
+            String detail = err.getBody() != null && err.getBody().getDetail() != null
+                    ? err.getBody().getDetail()
+                    : resolved.getReasonPhrase();
+            return buildError(resolved, detail);
+        }
+        log.error("Unhandled server error type={}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected server error occurred. Please try again later.");
     }
 
     private ResponseEntity<Map<String, Object>> buildError(HttpStatus status, String message) {
