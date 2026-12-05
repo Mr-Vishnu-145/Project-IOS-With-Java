@@ -1,9 +1,13 @@
 import SwiftUI
 
 struct DashboardView: View {
+    @Environment(ThemeManager.self) private var themeManager
     @State var viewModel: DashboardViewModel
     let repository: any JournalRepository
+    let appLockManager: AppLockManager
+    let reminderManager: ReminderManager
     let onViewAllEntries: () -> Void
+    let onOpenCalendar: () -> Void
 
     @State private var showingNewEntrySheet = false
 
@@ -22,12 +26,13 @@ struct DashboardView: View {
 
                     statsGridSection
                     addJournalCTA
+                    quickShortcutsSection
 
                     if viewModel.statistics.totalEntries == 0 {
                         EmptyStateView(
                             systemImage: "sparkles",
                             title: "Start Your Reflection Journey",
-                            message: "Log how you're feeling today and store reflections in your Java + MySQL backend.",
+                            message: "Log how you're feeling today and store reflections in your Java + PostgreSQL backend.",
                             actionTitle: "Write First Entry",
                             action: { showingNewEntrySheet = true }
                         )
@@ -120,10 +125,67 @@ struct DashboardView: View {
                 Image(systemName: "chevron.right").font(.subheadline.weight(.semibold))
             }
             .padding()
-            .background(AppTheme.accent)
+            .background(themeManager.accentColor)
             .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
         }
+    }
+
+    private var quickShortcutsSection: some View {
+        HStack(spacing: 10) {
+            NavigationLink {
+                SearchFilterView(
+                    viewModel: SearchFilterViewModel(repository: repository),
+                    repository: repository
+                )
+            } label: {
+                shortcutTile(title: "Search", systemImage: "magnifyingglass")
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink {
+                ReflectionPromptsView(
+                    viewModel: ReflectionPromptsViewModel(repository: repository),
+                    repository: repository
+                )
+            } label: {
+                shortcutTile(title: "Prompts", systemImage: "sparkles")
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink {
+                StreaksView(
+                    viewModel: StreaksViewModel(repository: repository),
+                    repository: repository
+                )
+            } label: {
+                shortcutTile(title: "Streaks", systemImage: "flame.fill")
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                onOpenCalendar()
+            } label: {
+                shortcutTile(title: "Calendar", systemImage: "calendar")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func shortcutTile(title: String, systemImage: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(themeManager.accentColor)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(AppTheme.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var recentEntriesSection: some View {

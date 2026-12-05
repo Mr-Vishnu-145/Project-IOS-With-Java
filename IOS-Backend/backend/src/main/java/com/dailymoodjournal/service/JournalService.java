@@ -3,7 +3,9 @@ package com.dailymoodjournal.service;
 import com.dailymoodjournal.dto.DashboardStatsResponse;
 import com.dailymoodjournal.dto.JournalEntryRequest;
 import com.dailymoodjournal.dto.JournalEntryResponse;
+import com.dailymoodjournal.dto.MemoriesResponse;
 import com.dailymoodjournal.dto.MoodCountDto;
+import com.dailymoodjournal.dto.StreakStatsResponse;
 import com.dailymoodjournal.exception.ResourceNotFoundException;
 import com.dailymoodjournal.exception.ValidationException;
 import com.dailymoodjournal.model.EntryStatus;
@@ -15,12 +17,18 @@ import jakarta.persistence.criteria.Predicate;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Month;
+import java.time.Year;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -151,6 +159,105 @@ public class JournalService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public StreakStatsResponse getStreakStats(LocalDate referenceDate, int weeklyGoal) {
+        LocalDate ref = referenceDate != null ? referenceDate : LocalDate.now();
+        int clampedGoal = Math.max(1, Math.min(7, weeklyGoal));
+        LocalDate weekStart = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+        LocalDate weekEnd = weekStart.plusDays(6);
+        LocalDate monthStart = ref.withDayOfMonth(1);
+        LocalDate monthEnd = ref.withDayOfMonth(ref.lengthOfMonth());
+
+        TreeSet<LocalDate> activeDates = repository.findAll().stream()
+                .map(JournalEntry::getJournalDate)
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        boolean todayLogged = activeDates.contains(ref);
+
+        int currentStreak = 0;
+        LocalDate cursor = todayLogged ? ref : (activeDates.contains(ref.minusDays(1)) ? ref.minusDays(1) : null);
+        while (cursor != null && activeDates.contains(cursor)) {
+            currentStreak++;
+            cursor = cursor.minusDays(1);
+        }
+
+        int longestStreak = 0;
+        int run = 0;
+        LocalDate prev = null;
+        for (LocalDate d : activeDates) {
+            if (prev != null && ChronoUnit.DAYS.between(prev, d) == 1) {
+                run++;
+            } else {
+                run = 1;
+            }
+            if (run > longestStreak) {
+                longestStreak = run;
+            }
+            prev = d;
+        }
+
+        List<LocalDate> activeDatesThisWeek = activeDates.stream()
+                .filter(d -> !d.isBefore(weekStart) && !d.isAfter(weekEnd))
+                .toList();
+
+        List<LocalDate> activeDatesInMonth = activeDates.stream()
+                .filter(d -> !d.isBefore(monthStart) && !d.isAfter(monthEnd))
+                .toList();
+
+        return new StreakStatsResponse(
+                currentStreak,
+                longestStreak,
+                clampedGoal,
+                activeDatesThisWeek.size(),
+                todayLogged,
+                activeDatesThisWeek,
+                activeDatesInMonth,
+                activeDates.size()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public MemoriesResponse getMemories(LocalDate referenceDate) {
+        LocalDate ref = referenceDate != null ? referenceDate : LocalDate.now();
+        LocalDate monthStart = ref.withDayOfMonth(1);
+        LocalDate thirtyDaysAgo = ref.minusDays(30);
+        boolean isNonLeapFeb28 = !Year.isLeap(ref.getYear())
+                && ref.getMonth() == Month.FEBRUARY
+                && ref.getDayOfMonth() == 28;
+
+        List<JournalEntry> allNewestFirst = repository.findAll(resolveSort("newestFirst"));
+
+        List<JournalEntryResponse> onThisDay = allNewestFirst.stream()
+                .filter(e -> {
+                    LocalDate d = e.getJournalDate();
+                    if (d.getYear() >= ref.getYear()) {
+                        return false;
+                    }
+                    boolean exactMatch = d.getMonth() == ref.getMonth() && d.getDayOfMonth() == ref.getDayOfMonth();
+                    boolean leapMatch = isNonLeapFeb28 && d.getMonth() == Month.FEBRUARY && d.getDayOfMonth() == 29;
+                    return exactMatch || leapMatch;
+                })
+                .map(JournalEntryResponse::fromEntity)
+                .toList();
+
+        List<JournalEntryResponse> previousMonths = allNewestFirst.stream()
+                .filter(e -> e.getJournalDate().isBefore(monthStart))
+                .map(JournalEntryResponse::fromEntity)
+                .toList();
+
+        List<JournalEntryResponse> favorites = allNewestFirst.stream()
+                .filter(JournalEntry::isFavorite)
+                .map(JournalEntryResponse::fromEntity)
+                .toList();
+
+        List<JournalEntryResponse> timeline = allNewestFirst.stream()
+                .filter(e -> e.getJournalDate().isBefore(thirtyDaysAgo))
+                .map(JournalEntryResponse::fromEntity)
+                .toList();
+
+        return new MemoriesResponse(onThisDay, previousMonths, favorites, timeline);
+    }
+
     @Transactional
     public JournalEntryResponse createEntry(JournalEntryRequest request) {
         validateBusinessRules(request);
@@ -163,6 +270,10 @@ public class JournalService {
                 request.status(),
                 request.isPinned()
         );
+        entry.setFavorite(Boolean.TRUE.equals(request.isFavorite()));
+        entry.setPromptCategory(request.promptCategory());
+        entry.setPromptQuestion(trimToNull(request.promptQuestion()));
+        entry.setEmotionTags(serializeTags(request.tags()));
         return JournalEntryResponse.fromEntity(repository.save(entry));
     }
 
@@ -179,9 +290,33 @@ public class JournalService {
         entry.setJournalDate(request.journalDate());
         entry.setStatus(request.status());
         entry.setPinned(request.isPinned());
+        if (request.isFavorite() != null) {
+            entry.setFavorite(request.isFavorite());
+        }
+        if (request.promptCategory() != null) {
+            entry.setPromptCategory(request.promptCategory());
+        }
+        if (request.promptQuestion() != null) {
+            entry.setPromptQuestion(trimToNull(request.promptQuestion()));
+        }
+        if (request.tags() != null) {
+            entry.setEmotionTags(serializeTags(request.tags()));
+        }
         entry.setUpdatedAt(Instant.now());
 
         return JournalEntryResponse.fromEntity(repository.save(entry));
+    }
+
+    @Transactional
+    public JournalEntryResponse setFavorite(String id, boolean favorite) {
+        JournalEntry entry = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        if (entry.isFavorite() != favorite) {
+            entry.setFavorite(favorite);
+            entry.setUpdatedAt(Instant.now());
+            entry = repository.save(entry);
+        }
+        return JournalEntryResponse.fromEntity(entry);
     }
 
     @Transactional
@@ -236,6 +371,32 @@ public class JournalService {
         if (request.status() == EntryStatus.PUBLISHED && trimmedNotes.isEmpty()) {
             throw new ValidationException("Please write some reflection notes before publishing, or save this entry as a Draft.");
         }
+        if (request.promptQuestion() != null && request.promptQuestion().length() > 500) {
+            throw new ValidationException("Prompt question must be 500 characters or fewer.");
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String serializeTags(List<String> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return null;
+        }
+        String joined = tags.stream()
+                .filter(t -> t != null && !t.trim().isEmpty())
+                .map(t -> t.trim().replace(",", ""))
+                .distinct()
+                .collect(Collectors.joining(","));
+        if (joined.length() > 500) {
+            throw new ValidationException("Combined emotion tags must be 500 characters or fewer.");
+        }
+        return joined.isEmpty() ? null : joined;
     }
 
     private Sort resolveSort(String sortBy) {

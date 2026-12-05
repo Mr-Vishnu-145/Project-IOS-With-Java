@@ -151,7 +151,7 @@ struct AppLockView: View {
 
                 Spacer()
 
-                Text("Your entries stay stored locally on this iPhone.")
+                Text("Your App PIN and biometrics stay protected on this iPhone.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.bottom, 16)

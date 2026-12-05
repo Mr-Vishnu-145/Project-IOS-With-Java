@@ -1,33 +1,33 @@
 import SwiftUI
 
-/// Explains clearly how local persistence, iOS Data Protection, and LocalAuthentication work,
-/// including security boundaries and limitations.
+/// Explains clearly how data persistence, Keychain, LocalAuthentication, and UI privacy controls work,
+/// including honest security boundaries and limitations.
 struct PrivacyInfoView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 infoCard(
-                    title: "On-Device Storage Only",
-                    systemImage: "iphone.gen3",
-                    bodyText: "All journal entries, moods, and drafts are stored locally on your iPhone using Apple's SwiftData framework. This app has no backend server, no cloud sync, no analytics SDKs, and never sends your notes off your device."
+                    title: "Where Your Data Is Stored",
+                    systemImage: "server.rack",
+                    bodyText: "Your journal entries, moods, and reflection responses are persisted via the configured Java Spring Boot REST API in PostgreSQL. App settings, reminder schedules, theme preferences, and a minimal widget snapshot are stored locally on your device."
                 )
 
                 infoCard(
                     title: "What App Lock & Face ID Do",
                     systemImage: "faceid",
-                    bodyText: "Enabling App Lock uses Apple's LocalAuthentication framework (Face ID, Touch ID, or device passcode) to protect opening the app UI. Your biometric data never leaves Apple's Secure Enclave and is never read, stored, or transmitted by this app."
+                    bodyText: "Enabling App Lock uses Apple's LocalAuthentication framework (Face ID, Touch ID, or device passcode) to gate access to the app UI. Biometric data never leaves Apple's Secure Enclave and is never read, stored, or transmitted by this app."
                 )
 
                 infoCard(
-                    title: "Important Security Distinction",
+                    title: "Important Security Distinctions",
                     systemImage: "exclamationmark.shield",
-                    bodyText: "Biometric App Lock controls access to the app interface—it does not individually encrypt every record inside the SwiftData SQLite database. Full-disk protection relies on your iPhone's system passcode and iOS Data Protection. Always keep a strong iPhone passcode enabled."
+                    bodyText: "App Lock and App Switcher Privacy Blur protect the on-screen interface; they do not individually encrypt rows inside the PostgreSQL database or guarantee OS-level screenshot immunity. Keep a strong iPhone passcode and secure server transport enabled."
                 )
 
                 infoCard(
                     title: "Optional App PIN & Keychain",
                     systemImage: "key.fill",
-                    bodyText: "If you create an optional App PIN, a random salt is generated and only the salted SHA-256 hash is stored in the iOS Keychain. No PIN or password is ever hardcoded in the app."
+                    bodyText: "If you create an optional App PIN, a cryptographically random 16-byte salt is generated and only the salted SHA-256 hash is stored in the iOS Keychain. No PIN or password is ever hardcoded."
                 )
             }
             .padding()

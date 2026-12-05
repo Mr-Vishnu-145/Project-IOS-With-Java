@@ -26,16 +26,19 @@ private struct ServerErrorPayload: Decodable {
 final class RemoteJournalRepository: JournalRepository {
 
     private let baseURL: URL
+    private let reflectionsBaseURL: URL
     private let session: URLSession
     private let notificationCenter: NotificationCenter
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
 
-    private static let dateOnlyFormatter: DateFormatter = {
+    /// Formats and parses date-only fields (`yyyy-MM-dd`) using the user's local calendar timezone
+    /// so streak, calendar, and memory dates never shift across midnight due to UTC offsets.
+    static let dateOnlyFormatter: DateFormatter = {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.timeZone = TimeZone.current
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
@@ -54,10 +57,12 @@ final class RemoteJournalRepository: JournalRepository {
 
     init(
         baseURL: URL = AppConfiguration.apiBaseURL,
+        reflectionsBaseURL: URL = AppConfiguration.reflectionsBaseURL,
         session: URLSession = .shared,
         notificationCenter: NotificationCenter = .default
     ) {
         self.baseURL = baseURL
+        self.reflectionsBaseURL = reflectionsBaseURL
         self.session = session
         self.notificationCenter = notificationCenter
         self.encoder = JSONEncoder()
@@ -78,7 +83,7 @@ final class RemoteJournalRepository: JournalRepository {
         self.decoder = decoder
     }
 
-    // MARK: - Queries
+    // MARK: - Journal Queries
 
     func fetchEntries(
         filter: JournalFilter = JournalFilter(),
@@ -104,7 +109,11 @@ final class RemoteJournalRepository: JournalRepository {
         components?.queryItems = items
 
         guard let url = components?.url else { throw APIError.invalidURL }
-        return try await perform(URLRequest(url: url), decode: [JournalEntry].self)
+        let entries = try await perform(URLRequest(url: url), decode: [JournalEntry].self)
+        if !filter.hasActiveFilters {
+            syncWidgetSnapshot(entries: entries)
+        }
+        return entries
     }
 
     func fetchEntry(id: String) async throws -> JournalEntry {
@@ -121,7 +130,29 @@ final class RemoteJournalRepository: JournalRepository {
         return try await perform(URLRequest(url: url), decode: DashboardStatistics.self)
     }
 
-    // MARK: - Mutations
+    func fetchStreakStatistics(
+        referenceDate: Date = Date(),
+        weeklyGoal: Int = AppConfiguration.defaultWeeklyGoal
+    ) async throws -> StreakStatistics {
+        var components = URLComponents(url: baseURL.appendingPathComponent("streaks"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [
+            URLQueryItem(name: "referenceDate", value: Self.dateOnlyFormatter.string(from: referenceDate)),
+            URLQueryItem(name: "weeklyGoal", value: "\(weeklyGoal)")
+        ]
+        guard let url = components?.url else { throw APIError.invalidURL }
+        return try await perform(URLRequest(url: url), decode: StreakStatistics.self)
+    }
+
+    func fetchMemories(referenceDate: Date = Date()) async throws -> MemoriesCollection {
+        var components = URLComponents(url: baseURL.appendingPathComponent("memories"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [
+            URLQueryItem(name: "referenceDate", value: Self.dateOnlyFormatter.string(from: referenceDate))
+        ]
+        guard let url = components?.url else { throw APIError.invalidURL }
+        return try await perform(URLRequest(url: url), decode: MemoriesCollection.self)
+    }
+
+    // MARK: - Journal Mutations
 
     @discardableResult
     func createEntry(
@@ -131,7 +162,11 @@ final class RemoteJournalRepository: JournalRepository {
         category: JournalCategory,
         journalDate: Date,
         status: EntryStatus,
-        isPinned: Bool
+        isPinned: Bool,
+        isFavorite: Bool = false,
+        promptCategory: PromptCategory? = nil,
+        promptQuestion: String? = nil,
+        tags: [String] = []
     ) async throws -> JournalEntry {
         let payload = JournalEntryPayload(
             title: title,
@@ -140,7 +175,11 @@ final class RemoteJournalRepository: JournalRepository {
             category: category,
             journalDate: Self.dateOnlyFormatter.string(from: journalDate),
             status: status,
-            isPinned: isPinned
+            isPinned: isPinned,
+            isFavorite: isFavorite,
+            promptCategory: promptCategory,
+            promptQuestion: promptQuestion,
+            tags: tags
         )
         var request = URLRequest(url: baseURL)
         request.httpMethod = "POST"
@@ -161,7 +200,11 @@ final class RemoteJournalRepository: JournalRepository {
         category: JournalCategory,
         journalDate: Date,
         status: EntryStatus,
-        isPinned: Bool
+        isPinned: Bool,
+        isFavorite: Bool = false,
+        promptCategory: PromptCategory? = nil,
+        promptQuestion: String? = nil,
+        tags: [String] = []
     ) async throws -> JournalEntry {
         let payload = JournalEntryPayload(
             title: title,
@@ -170,7 +213,11 @@ final class RemoteJournalRepository: JournalRepository {
             category: category,
             journalDate: Self.dateOnlyFormatter.string(from: journalDate),
             status: status,
-            isPinned: isPinned
+            isPinned: isPinned,
+            isFavorite: isFavorite,
+            promptCategory: promptCategory,
+            promptQuestion: promptQuestion,
+            tags: tags
         )
         var request = URLRequest(url: baseURL.appendingPathComponent(id))
         request.httpMethod = "PUT"
@@ -188,6 +235,18 @@ final class RemoteJournalRepository: JournalRepository {
         request.httpMethod = "PATCH"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["pinned": isPinned])
+
+        let updated = try await perform(request, decode: JournalEntry.self)
+        notifyDataChanged()
+        return updated
+    }
+
+    @discardableResult
+    func setFavorite(_ isFavorite: Bool, for id: String) async throws -> JournalEntry {
+        var request = URLRequest(url: baseURL.appendingPathComponent(id).appendingPathComponent("favorite"))
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["favorite": isFavorite])
 
         let updated = try await perform(request, decode: JournalEntry.self)
         notifyDataChanged()
@@ -217,7 +276,89 @@ final class RemoteJournalRepository: JournalRepository {
         var request = URLRequest(url: baseURL)
         request.httpMethod = "DELETE"
         try await performNoContent(request)
+        WidgetSnapshotStore.save(.empty)
         notifyDataChanged()
+    }
+
+    // MARK: - Reflection Prompts API
+
+    func fetchReflections(category: PromptCategory? = nil) async throws -> [ReflectionResponse] {
+        var components = URLComponents(url: reflectionsBaseURL, resolvingAgainstBaseURL: false)
+        if let category {
+            components?.queryItems = [URLQueryItem(name: "category", value: category.rawValue)]
+        }
+        guard let url = components?.url else { throw APIError.invalidURL }
+        return try await perform(URLRequest(url: url), decode: [ReflectionResponse].self)
+    }
+
+    @discardableResult
+    func createReflection(_ payload: ReflectionResponsePayload) async throws -> ReflectionResponse {
+        var request = URLRequest(url: reflectionsBaseURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try encoder.encode(payload)
+        let created = try await perform(request, decode: ReflectionResponse.self)
+        notifyReflectionChanged()
+        return created
+    }
+
+    @discardableResult
+    func updateReflection(id: String, payload: ReflectionResponsePayload) async throws -> ReflectionResponse {
+        var request = URLRequest(url: reflectionsBaseURL.appendingPathComponent(id))
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try encoder.encode(payload)
+        let updated = try await perform(request, decode: ReflectionResponse.self)
+        notifyReflectionChanged()
+        return updated
+    }
+
+    func deleteReflection(id: String) async throws {
+        var request = URLRequest(url: reflectionsBaseURL.appendingPathComponent(id))
+        request.httpMethod = "DELETE"
+        try await performNoContent(request)
+        notifyReflectionChanged()
+    }
+
+    @discardableResult
+    func attachReflection(id: String, toEntryId entryId: String) async throws -> JournalEntry {
+        let url = reflectionsBaseURL.appendingPathComponent(id).appendingPathComponent("attach").appendingPathComponent(entryId)
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        let updated = try await perform(request, decode: JournalEntry.self)
+        notifyReflectionChanged()
+        notifyDataChanged()
+        return updated
+    }
+
+    @discardableResult
+    func promoteReflectionToJournal(id: String) async throws -> JournalEntry {
+        let url = reflectionsBaseURL.appendingPathComponent(id).appendingPathComponent("promote")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        let created = try await perform(request, decode: JournalEntry.self)
+        notifyReflectionChanged()
+        notifyDataChanged()
+        return created
+    }
+
+    // MARK: - Widget Snapshot Sync
+
+    private func syncWidgetSnapshot(entries: [JournalEntry]) {
+        let defaults = UserDefaults.standard
+        let goal = defaults.object(forKey: AppConfiguration.StorageKeys.weeklyGoalTarget) as? Int ?? AppConfiguration.defaultWeeklyGoal
+        let hideSensitive = defaults.bool(forKey: AppConfiguration.StorageKeys.hideSensitiveWidgetContent)
+        let accentRaw = defaults.string(forKey: AppConfiguration.StorageKeys.accentTheme) ?? AppAccentTheme.sage.rawValue
+        let streak = StreakCalculator.calculate(from: entries, weeklyGoal: goal)
+        let prompt = PromptCatalog.dailyPrompt()
+        let snapshot = WidgetSnapshotStore.buildPrivacySafeSnapshot(
+            entries: entries,
+            streakStats: streak,
+            dailyPromptQuestion: prompt.question,
+            hideSensitiveContent: hideSensitive,
+            accentThemeRaw: accentRaw
+        )
+        WidgetSnapshotStore.save(snapshot)
     }
 
     // MARK: - HTTP Helpers
@@ -252,5 +393,9 @@ final class RemoteJournalRepository: JournalRepository {
 
     private func notifyDataChanged() {
         notificationCenter.post(name: AppConfiguration.journalDataDidChangeNotification, object: nil)
+    }
+
+    private func notifyReflectionChanged() {
+        notificationCenter.post(name: AppConfiguration.reflectionDataDidChangeNotification, object: nil)
     }
 }

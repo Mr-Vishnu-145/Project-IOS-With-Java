@@ -30,7 +30,7 @@ struct SearchFilterView: View {
                                 title: viewModel.hasActiveFilters ? "No Matching Entries" : "Nothing to Search Yet",
                                 message: viewModel.hasActiveFilters
                                     ? "Try adjusting your search keywords or clearing active filters."
-                                    : "Create a journal entry first, then search across your MySQL entries here.",
+                                    : "Create a journal entry first, then search across your journal entries here.",
                                 actionTitle: viewModel.hasActiveFilters ? "Clear All Filters" : nil,
                                 action: viewModel.hasActiveFilters ? { Task { await viewModel.clearAllFilters() } } : nil
                             )

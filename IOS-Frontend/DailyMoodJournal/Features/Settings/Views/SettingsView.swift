@@ -1,72 +1,67 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(ThemeManager.self) private var themeManager
     @State var viewModel: SettingsViewModel
-    @AppStorage(AppConfiguration.StorageKeys.appearancePreference)
-    private var appearanceRawValue: String = AppearancePreference.system.rawValue
+    let repository: any JournalRepository
+    let reminderManager: ReminderManager
 
     @State private var showingPINSetupSheet = false
     @State private var showingClearDataDialog = false
     @State private var showingSecurityAlert = false
     @State private var securityAlertMessage = ""
 
-    private var appearanceSelection: Binding<AppearancePreference> {
-        Binding(
-            get: { AppearancePreference(rawValue: appearanceRawValue) ?? .system },
-            set: { appearanceRawValue = $0.rawValue }
-        )
-    }
-
     var body: some View {
-        NavigationStack {
-            Form {
-                if let statusMessage = viewModel.statusMessage {
-                    Section {
-                        Label(statusMessage, systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(AppTheme.accent)
-                            .font(.subheadline)
-                    }
-                }
-                if let errorMessage = viewModel.errorMessage {
-                    Section {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                            .font(.subheadline)
-                    }
-                }
+        @Bindable var theme = themeManager
 
-                securitySection
-                appearanceSection
-                journalDataSection
-                aboutSection
-            }
-            .navigationTitle("Settings")
-            .sheet(isPresented: $showingPINSetupSheet) {
-                PasscodeSetupSheet { pin in
-                    try viewModel.saveAppPIN(pin)
+        Form {
+            if let statusMessage = viewModel.statusMessage {
+                Section {
+                    Label(statusMessage, systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(themeManager.accentColor)
+                        .font(.subheadline)
                 }
             }
-            .confirmationDialog(
-                "Clear All Journal Data?",
-                isPresented: $showingClearDataDialog,
-                titleVisibility: .visible
-            ) {
-                Button("Delete All \(viewModel.statistics.totalEntries) Entries", role: .destructive) {
-                    Task { await viewModel.clearAllJournalData() }
+            if let errorMessage = viewModel.errorMessage {
+                Section {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .font(.subheadline)
                 }
-                Button("Cancel", role: .cancel) {}
             }
-            .alert("Security Notice", isPresented: $showingSecurityAlert) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(securityAlertMessage)
+
+            securitySection
+            appearanceSection(theme: $theme)
+            featuresShortcutsSection
+            journalDataSection
+            aboutSection
+        }
+        .navigationTitle("Settings")
+        .sheet(isPresented: $showingPINSetupSheet) {
+            PasscodeSetupSheet { pin in
+                try viewModel.saveAppPIN(pin)
             }
-            .task {
-                await viewModel.loadSummary()
+        }
+        .confirmationDialog(
+            "Clear All Journal Data?",
+            isPresented: $showingClearDataDialog,
+            titleVisibility: .visible
+        ) {
+            Button("Delete All \(viewModel.statistics.totalEntries) Entries", role: .destructive) {
+                Task { await viewModel.clearAllJournalData() }
             }
-            .onDisappear {
-                viewModel.clearTransientMessages()
-            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Security Notice", isPresented: $showingSecurityAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(securityAlertMessage)
+        }
+        .task {
+            await viewModel.loadSummary()
+        }
+        .onDisappear {
+            viewModel.clearTransientMessages()
         }
     }
 
@@ -83,7 +78,7 @@ struct SettingsView: View {
                     viewModel.appLockManager.isAppLockEnabled = enabled
                 }
             ))
-            .tint(AppTheme.accent)
+            .tint(themeManager.accentColor)
 
             if viewModel.appLockManager.isAppLockEnabled {
                 Toggle(
@@ -94,7 +89,7 @@ struct SettingsView: View {
                     )
                 )
                 .disabled(!viewModel.appLockManager.biometricAvailability.isAvailable)
-                .tint(AppTheme.accent)
+                .tint(themeManager.accentColor)
 
                 Picker("Lock Timing", selection: Binding(
                     get: { viewModel.appLockManager.lockBehavior },
@@ -115,17 +110,44 @@ struct SettingsView: View {
                     viewModel.removeAppPIN()
                 }
             }
+
+            NavigationLink {
+                PrivacyControlsView(viewModel: viewModel, repository: repository)
+            } label: {
+                Label("Privacy, Switcher Blur & Export", systemImage: "lock.shield")
+            }
         }
     }
 
-    private var appearanceSection: some View {
+    private func appearanceSection(theme: Bindable<ThemeManager>) -> some View {
         Section("Appearance") {
-            Picker("Theme", selection: appearanceSelection) {
+            Picker("Theme", selection: theme.appearancePreference) {
                 ForEach(AppearancePreference.allCases) { option in
                     Text(option.displayName).tag(option)
                 }
             }
             .pickerStyle(.segmented)
+
+            NavigationLink {
+                PersonalizationStudioView(reminderManager: reminderManager)
+            } label: {
+                Label("Personalization Studio", systemImage: "paintpalette")
+            }
+        }
+    }
+
+    private var featuresShortcutsSection: some View {
+        Section("Notifications & Widgets") {
+            NavigationLink {
+                RemindersView(manager: reminderManager)
+            } label: {
+                Label("Smart Local Reminders", systemImage: "bell.badge")
+            }
+            NavigationLink {
+                WidgetSettingsView(repository: repository)
+            } label: {
+                Label("Home Screen Widgets", systemImage: "rectangle.3.group")
+            }
         }
     }
 

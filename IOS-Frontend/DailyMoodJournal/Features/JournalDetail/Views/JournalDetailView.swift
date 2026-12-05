@@ -5,6 +5,9 @@ struct JournalDetailView: View {
     @State var viewModel: JournalDetailViewModel
     let repository: any JournalRepository
 
+    @AppStorage(AppConfiguration.StorageKeys.confirmBeforeDelete)
+    private var confirmBeforeDelete: Bool = true
+
     @State private var showingEditSheet = false
     @State private var showingDeleteConfirmation = false
 
@@ -49,6 +52,14 @@ struct JournalDetailView: View {
         .toolbar {
             if !viewModel.isEntryMissing {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        Task { await viewModel.toggleFavorite() }
+                    } label: {
+                        Image(systemName: viewModel.entry.isFavorite ? "star.fill" : "star")
+                            .foregroundStyle(viewModel.entry.isFavorite ? AppTheme.warmAmber : .primary)
+                    }
+                    .accessibilityLabel(viewModel.entry.isFavorite ? "Remove from Favorite Memories" : "Favorite Memory")
+
                     Button {
                         Task { await viewModel.togglePin() }
                     } label: {
@@ -106,6 +117,22 @@ struct JournalDetailView: View {
             Label(viewModel.entry.category.displayName, systemImage: viewModel.entry.category.systemImageName)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
+
+            if !viewModel.entry.tags.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(viewModel.entry.tags, id: \.self) { tag in
+                            Text("#\(tag)")
+                                .font(.caption2.weight(.medium))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(AppTheme.accent.opacity(0.12))
+                                .foregroundStyle(AppTheme.accent)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .journalCardStyle(highlighted: viewModel.entry.isPinned)
@@ -166,7 +193,17 @@ struct JournalDetailView: View {
                 }
             }
 
-            Button(role: .destructive) { showingDeleteConfirmation = true } label: {
+            Button(role: .destructive) {
+                if confirmBeforeDelete {
+                    showingDeleteConfirmation = true
+                } else {
+                    Task {
+                        if await viewModel.deleteEntry() {
+                            dismiss()
+                        }
+                    }
+                }
+            } label: {
                 Label("Delete Entry", systemImage: "trash")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)

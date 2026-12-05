@@ -6,7 +6,7 @@ struct JournalEditorView: View {
     @FocusState private var focusedField: Field?
     @State private var dismissTask: Task<Void, Never>?
 
-    private enum Field { case title, notes }
+    private enum Field { case title, notes, customTag }
 
     var body: some View {
         NavigationStack {
@@ -22,9 +22,14 @@ struct JournalEditorView: View {
                         bannerView(message: saveError, systemImage: "xmark.octagon.fill", tint: .red)
                     }
 
+                    if let question = viewModel.promptQuestion {
+                        promptBanner(question: question)
+                    }
+
                     titleSection
                     moodSection
                     metadataSection
+                    tagsSection
                     notesSection
                     statusAndPinSection
                 }
@@ -55,6 +60,20 @@ struct JournalEditorView: View {
                 }
             }
         }
+    }
+
+    private func promptBanner(question: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let cat = viewModel.promptCategory {
+                Label(cat.displayName, systemImage: cat.systemImageName)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(cat.tintColor)
+            }
+            Text(question)
+                .font(.subheadline.weight(.medium))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .journalCardStyle()
     }
 
     private var titleSection: some View {
@@ -121,6 +140,42 @@ struct JournalEditorView: View {
         .journalCardStyle()
     }
 
+    private var tagsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Emotion Tags").font(.subheadline.weight(.semibold))
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 6)], spacing: 6) {
+                ForEach(JournalEditorViewModel.suggestedTags, id: \.self) { tag in
+                    let selected = viewModel.tags.contains(tag)
+                    Button {
+                        viewModel.toggleTag(tag)
+                    } label: {
+                        Text("#\(tag)")
+                            .font(.caption.weight(.medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(selected ? AppTheme.accent.opacity(0.18) : AppTheme.screenBackground)
+                            .foregroundStyle(selected ? AppTheme.accent : .secondary)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            HStack(spacing: 8) {
+                TextField("Add custom tag...", text: $viewModel.customTagInput)
+                    .focused($focusedField, equals: .customTag)
+                    .padding(10)
+                    .background(AppTheme.screenBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .onSubmit { viewModel.addCustomTag() }
+                Button("Add") { viewModel.addCustomTag() }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .disabled(viewModel.customTagInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .journalCardStyle()
+    }
+
     private var notesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -154,6 +209,11 @@ struct JournalEditorView: View {
             Divider()
             Toggle(isOn: $viewModel.isPinned) {
                 Label("Pin this entry", systemImage: "pin.fill").font(.subheadline.weight(.semibold))
+            }
+            .tint(AppTheme.warmAmber)
+
+            Toggle(isOn: $viewModel.isFavorite) {
+                Label("Bookmark in Memories", systemImage: "star.fill").font(.subheadline.weight(.semibold))
             }
             .tint(AppTheme.warmAmber)
 

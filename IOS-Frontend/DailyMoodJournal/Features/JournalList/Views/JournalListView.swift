@@ -4,6 +4,9 @@ struct JournalListView: View {
     @State var viewModel: JournalListViewModel
     let repository: any JournalRepository
 
+    @AppStorage(AppConfiguration.StorageKeys.confirmBeforeDelete)
+    private var confirmBeforeDelete: Bool = true
+
     @State private var showingNewEntrySheet = false
     @State private var entryPendingDeletion: JournalEntry?
 
@@ -15,7 +18,7 @@ struct JournalListView: View {
                         EmptyStateView(
                             systemImage: "book.closed",
                             title: "No Journal Entries Yet",
-                            message: "Your reflections from the Java + MySQL backend will appear here.",
+                            message: "Your reflections from the Java + PostgreSQL backend will appear here.",
                             actionTitle: "Add Journal Entry",
                             action: { showingNewEntrySheet = true }
                         )
@@ -142,7 +145,11 @@ struct JournalListView: View {
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
-                entryPendingDeletion = entry
+                if confirmBeforeDelete {
+                    entryPendingDeletion = entry
+                } else {
+                    Task { await viewModel.deleteEntry(entry) }
+                }
             } label: {
                 Label("Delete", systemImage: "trash")
             }

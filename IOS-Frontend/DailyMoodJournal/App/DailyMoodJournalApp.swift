@@ -10,42 +10,54 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-/// SwiftUI iOS client entry point connected to the Java Spring Boot + MySQL backend.
+/// SwiftUI iOS client entry point connected to the Java Spring Boot + PostgreSQL backend.
 @main
 struct DailyMoodJournalApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
 
-    @AppStorage(AppConfiguration.StorageKeys.appearancePreference)
-    private var appearanceRawValue: String = AppearancePreference.system.rawValue
+    @AppStorage(AppConfiguration.StorageKeys.privacyPreviewEnabled)
+    private var privacyPreviewEnabled: Bool = true
 
     @State private var repository = RemoteJournalRepository()
     @State private var appLockManager = AppLockManager()
+    @State private var themeManager = ThemeManager()
+    @State private var reminderManager = ReminderManager()
 
-    private var preferredScheme: ColorScheme? {
-        (AppearancePreference(rawValue: appearanceRawValue) ?? .system).colorScheme
+    private var shouldObscurePreview: Bool {
+        privacyPreviewEnabled && scenePhase != .active && !appLockManager.isShowingLaunchSplash
     }
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if appLockManager.isShowingLaunchSplash {
-                    LaunchSplashView()
-                        .task {
-                            await appLockManager.completeLaunchSplash()
-                        }
-                } else if appLockManager.isLocked {
-                    AppLockView(
-                        viewModel: AppLockViewModel(appLockManager: appLockManager)
-                    )
-                } else {
-                    RootTabView(
-                        repository: repository,
-                        appLockManager: appLockManager
-                    )
+            ZStack {
+                Group {
+                    if appLockManager.isShowingLaunchSplash {
+                        LaunchSplashView()
+                            .task {
+                                await appLockManager.completeLaunchSplash()
+                            }
+                    } else if appLockManager.isLocked {
+                        AppLockView(
+                            viewModel: AppLockViewModel(appLockManager: appLockManager)
+                        )
+                    } else {
+                        RootTabView(
+                            repository: repository,
+                            appLockManager: appLockManager,
+                            reminderManager: reminderManager
+                        )
+                    }
+                }
+                .environment(themeManager)
+                .tint(themeManager.accentColor)
+                .preferredColorScheme(themeManager.appearancePreference.colorScheme)
+                .modifier(OptionalDynamicTypeModifier(size: themeManager.textSizePreference.dynamicTypeSize))
+
+                if shouldObscurePreview {
+                    privacySwitcherCover
                 }
             }
-            .preferredColorScheme(preferredScheme)
             .onChange(of: scenePhase) { _, newPhase in
                 switch newPhase {
                 case .background:
@@ -56,6 +68,37 @@ struct DailyMoodJournalApp: App {
                     break
                 }
             }
+        }
+    }
+
+    private var privacySwitcherCover: some View {
+        ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .ignoresSafeArea()
+            VStack(spacing: 12) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(themeManager.accentColor)
+                Text("Daily Mood Journal")
+                    .font(.headline)
+                Text("Content hidden while inactive")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct OptionalDynamicTypeModifier: ViewModifier {
+    let size: DynamicTypeSize?
+
+    func body(content: Content) -> some View {
+        if let size {
+            content.dynamicTypeSize(size)
+        } else {
+            content
         }
     }
 }

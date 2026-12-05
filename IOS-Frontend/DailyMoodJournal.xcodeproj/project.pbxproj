@@ -51,6 +51,34 @@
 		3209DD62CD01FFDF49E4DEB2 /* PrivacyInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B90052E4F6A4D5528293F8 /* PrivacyInfoView.swift */; };
 		A9558B8C4BB8B2050D929811 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8639A24F5EE7EEEDA0C0F /* SettingsView.swift */; };
 		8D07C045E174FA1F8CAEF298 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3EA3DD662BDA47059650ACF7 /* Assets.xcassets */; };
+		A10000000000000000000001 /* MoreHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* MoreHubView.swift */; };
+		A10000000000000000000002 /* JournalExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* JournalExportService.swift */; };
+		A10000000000000000000003 /* ReminderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* ReminderManager.swift */; };
+		A10000000000000000000004 /* PromptCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* PromptCategory.swift */; };
+		A10000000000000000000005 /* ReflectionResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* ReflectionResponse.swift */; };
+		A10000000000000000000006 /* MemoriesCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* MemoriesCollection.swift */; };
+		A10000000000000000000007 /* StreakStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* StreakStatistics.swift */; };
+		A10000000000000000000008 /* MoodCalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* MoodCalendarViewModel.swift */; };
+		A10000000000000000000009 /* MoodCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* MoodCalendarView.swift */; };
+		A10000000000000000000010 /* CalmCornerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* CalmCornerViewModel.swift */; };
+		A10000000000000000000011 /* CalmCornerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* CalmCornerView.swift */; };
+		A10000000000000000000012 /* MemoriesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* MemoriesViewModel.swift */; };
+		A10000000000000000000013 /* MemoriesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* MemoriesView.swift */; };
+		A10000000000000000000014 /* ReflectionPromptsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* ReflectionPromptsViewModel.swift */; };
+		A10000000000000000000015 /* ReflectionPromptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* ReflectionPromptsView.swift */; };
+		A10000000000000000000016 /* PersonalizationStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* PersonalizationStudioView.swift */; };
+		A10000000000000000000017 /* PrivacyControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* PrivacyControlsView.swift */; };
+		A10000000000000000000018 /* RemindersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* RemindersView.swift */; };
+		A10000000000000000000019 /* WidgetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000019 /* WidgetSettingsView.swift */; };
+		A10000000000000000000020 /* StreaksViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* StreaksViewModel.swift */; };
+		A10000000000000000000021 /* StreaksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* StreaksView.swift */; };
+		A10000000000000000000022 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* WidgetSnapshot.swift */; };
+		A10000000000000000000023 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* WidgetSnapshot.swift */; };
+		A10000000000000000000024 /* DailyMoodJournalWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000023 /* DailyMoodJournalWidgetsBundle.swift */; };
+		A10000000000000000000025 /* MoodJournalTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000024 /* MoodJournalTimelineProvider.swift */; };
+		A10000000000000000000026 /* MoodJournalWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000025 /* MoodJournalWidgetViews.swift */; };
+		A10000000000000000000027 /* DailyMoodJournalWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000027 /* DailyMoodJournalWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000028 /* DailyMoodJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000028 /* DailyMoodJournalTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -100,10 +128,67 @@
 		3EA3DD662BDA47059650ACF7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "DailyMoodJournal/Resources/Assets.xcassets"; sourceTree = "<group>"; };
 		6DF4B29A628A3FF0321E7481 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "DailyMoodJournal/Resources/Info.plist"; sourceTree = "<group>"; };
 		A5A79D29DE49394176218F28 /* DailyMoodJournal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyMoodJournal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000001 /* MoreHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoreHubView.swift"; path = "DailyMoodJournal/App/MoreHubView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000002 /* JournalExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JournalExportService.swift"; path = "DailyMoodJournal/Core/Services/JournalExportService.swift"; sourceTree = "<group>"; };
+		B10000000000000000000003 /* ReminderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReminderManager.swift"; path = "DailyMoodJournal/Core/Services/ReminderManager.swift"; sourceTree = "<group>"; };
+		B10000000000000000000004 /* PromptCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PromptCategory.swift"; path = "DailyMoodJournal/Data/Models/PromptCategory.swift"; sourceTree = "<group>"; };
+		B10000000000000000000005 /* ReflectionResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReflectionResponse.swift"; path = "DailyMoodJournal/Data/Models/ReflectionResponse.swift"; sourceTree = "<group>"; };
+		B10000000000000000000006 /* MemoriesCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MemoriesCollection.swift"; path = "DailyMoodJournal/Data/Repositories/MemoriesCollection.swift"; sourceTree = "<group>"; };
+		B10000000000000000000007 /* StreakStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StreakStatistics.swift"; path = "DailyMoodJournal/Data/Repositories/StreakStatistics.swift"; sourceTree = "<group>"; };
+		B10000000000000000000008 /* MoodCalendarViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoodCalendarViewModel.swift"; path = "DailyMoodJournal/Features/Calendar/ViewModels/MoodCalendarViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000009 /* MoodCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoodCalendarView.swift"; path = "DailyMoodJournal/Features/Calendar/Views/MoodCalendarView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000010 /* CalmCornerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CalmCornerViewModel.swift"; path = "DailyMoodJournal/Features/CalmCorner/ViewModels/CalmCornerViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000011 /* CalmCornerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CalmCornerView.swift"; path = "DailyMoodJournal/Features/CalmCorner/Views/CalmCornerView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000012 /* MemoriesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MemoriesViewModel.swift"; path = "DailyMoodJournal/Features/Memories/ViewModels/MemoriesViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000013 /* MemoriesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MemoriesView.swift"; path = "DailyMoodJournal/Features/Memories/Views/MemoriesView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000014 /* ReflectionPromptsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReflectionPromptsViewModel.swift"; path = "DailyMoodJournal/Features/ReflectionPrompts/ViewModels/ReflectionPromptsViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000015 /* ReflectionPromptsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReflectionPromptsView.swift"; path = "DailyMoodJournal/Features/ReflectionPrompts/Views/ReflectionPromptsView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000016 /* PersonalizationStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PersonalizationStudioView.swift"; path = "DailyMoodJournal/Features/Settings/Views/PersonalizationStudioView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000017 /* PrivacyControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PrivacyControlsView.swift"; path = "DailyMoodJournal/Features/Settings/Views/PrivacyControlsView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000018 /* RemindersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RemindersView.swift"; path = "DailyMoodJournal/Features/Settings/Views/RemindersView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000019 /* WidgetSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WidgetSettingsView.swift"; path = "DailyMoodJournal/Features/Settings/Views/WidgetSettingsView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000020 /* StreaksViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StreaksViewModel.swift"; path = "DailyMoodJournal/Features/Streaks/ViewModels/StreaksViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000021 /* StreaksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StreaksView.swift"; path = "DailyMoodJournal/Features/Streaks/Views/StreaksView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000022 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WidgetSnapshot.swift"; path = "DailyMoodJournalShared/WidgetSnapshot.swift"; sourceTree = "<group>"; };
+		B10000000000000000000023 /* DailyMoodJournalWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DailyMoodJournalWidgetsBundle.swift"; path = "DailyMoodJournalWidgets/DailyMoodJournalWidgetsBundle.swift"; sourceTree = "<group>"; };
+		B10000000000000000000024 /* MoodJournalTimelineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoodJournalTimelineProvider.swift"; path = "DailyMoodJournalWidgets/MoodJournalTimelineProvider.swift"; sourceTree = "<group>"; };
+		B10000000000000000000025 /* MoodJournalWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MoodJournalWidgetViews.swift"; path = "DailyMoodJournalWidgets/MoodJournalWidgetViews.swift"; sourceTree = "<group>"; };
+		B10000000000000000000026 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "DailyMoodJournalWidgets/Info.plist"; sourceTree = "<group>"; };
+		B10000000000000000000027 /* DailyMoodJournalWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DailyMoodJournalWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000028 /* DailyMoodJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DailyMoodJournalTests.swift"; path = "DailyMoodJournalTests/DailyMoodJournalTests.swift"; sourceTree = "<group>"; };
+		B10000000000000000000029 /* DailyMoodJournalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyMoodJournalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C10000000000000000000001 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000027 /* DailyMoodJournalWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		0B8DA9AA4AA8CA652E3473FA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -117,9 +202,36 @@
 			isa = PBXGroup;
 			children = (
 				0861F222B84A552A9B1C57A4 /* DailyMoodJournal */,
+				C10000000000000000000010 /* DailyMoodJournalShared */,
+				C10000000000000000000011 /* DailyMoodJournalWidgets */,
+				C10000000000000000000012 /* DailyMoodJournalTests */,
 				27376E0C7D98A85EF39644D5 /* Products */,
 			);
 			sourceTree = "<group>";
+		};
+		C10000000000000000000010 /* DailyMoodJournalShared */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000022 /* WidgetSnapshot.swift */,
+			);
+			name = "DailyMoodJournalShared"; sourceTree = "<group>";
+		};
+		C10000000000000000000011 /* DailyMoodJournalWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000023 /* DailyMoodJournalWidgetsBundle.swift */,
+				B10000000000000000000024 /* MoodJournalTimelineProvider.swift */,
+				B10000000000000000000025 /* MoodJournalWidgetViews.swift */,
+				B10000000000000000000026 /* Info.plist */,
+			);
+			name = "DailyMoodJournalWidgets"; sourceTree = "<group>";
+		};
+		C10000000000000000000012 /* DailyMoodJournalTests */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000028 /* DailyMoodJournalTests.swift */,
+			);
+			name = "DailyMoodJournalTests"; sourceTree = "<group>";
 		};
 		0861F222B84A552A9B1C57A4 /* DailyMoodJournal */ = {
 			isa = PBXGroup;
@@ -137,6 +249,7 @@
 			children = (
 				6E252D706B6E0BBB41D44DB4 /* AppConfiguration.swift */,
 				1D5E200A90B7FC111B9472AA /* DailyMoodJournalApp.swift */,
+				B10000000000000000000001 /* MoreHubView.swift */,
 				C6577B035E3881A7F4B3E2F1 /* RootTabView.swift */,
 			);
 			name = "App"; sourceTree = "<group>";
@@ -147,9 +260,18 @@
 				4C960C8F4C0A63365F408D6D /* Components */,
 				A9CC42B23E812ACD7FABEF18 /* Extensions */,
 				A2A9F7EC9528FC933145ADC8 /* Security */,
+				C10000000000000000000013 /* Services */,
 				AEE0DDDB42029668D1698612 /* Utilities */,
 			);
 			name = "Core"; sourceTree = "<group>";
+		};
+		C10000000000000000000013 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000002 /* JournalExportService.swift */,
+				B10000000000000000000003 /* ReminderManager.swift */,
+			);
+			name = "Services"; sourceTree = "<group>";
 		};
 		4C960C8F4C0A63365F408D6D /* Components */ = {
 			isa = PBXGroup;
@@ -201,6 +323,8 @@
 				D4121DDF040C004CF3AF4F82 /* JournalCategory.swift */,
 				63E2BE13FD7C66CBA251831A /* JournalEntry.swift */,
 				D0B31C78A50F75C33C5E6499 /* Mood.swift */,
+				B10000000000000000000004 /* PromptCategory.swift */,
+				B10000000000000000000005 /* ReflectionResponse.swift */,
 			);
 			name = "Models"; sourceTree = "<group>";
 		};
@@ -210,7 +334,9 @@
 				5D4D8AD80783D99435085BB1 /* DashboardStatistics.swift */,
 				9CE37DE59F3BC98223E69CA1 /* JournalFilter.swift */,
 				3AD856B099192A57EF337BF8 /* JournalRepository.swift */,
+				B10000000000000000000006 /* MemoriesCollection.swift */,
 				7F7D814954A3BFACF52B75DD /* RemoteJournalRepository.swift */,
+				B10000000000000000000007 /* StreakStatistics.swift */,
 			);
 			name = "Repositories"; sourceTree = "<group>";
 		};
@@ -218,14 +344,129 @@
 			isa = PBXGroup;
 			children = (
 				550DC2822069528690D34C92 /* Authentication */,
+				C10000000000000000000014 /* Calendar */,
+				C10000000000000000000017 /* CalmCorner */,
 				1A7436DCC7489D59960A8673 /* Dashboard */,
 				540229C46E308077B6276ABF /* JournalDetail */,
 				1AE53D863211FBFFE143EBEA /* JournalEditor */,
 				548530846F85EE2EC1B7A73B /* JournalList */,
+				C10000000000000000000020 /* Memories */,
+				C10000000000000000000023 /* ReflectionPrompts */,
 				2D1085305568ACB6C10AB6D3 /* Search */,
 				74E59D324CCFD73204C2CFD1 /* Settings */,
+				C10000000000000000000026 /* Streaks */,
 			);
 			name = "Features"; sourceTree = "<group>";
+		};
+		C10000000000000000000014 /* Calendar */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000015 /* ViewModels */,
+				C10000000000000000000016 /* Views */,
+			);
+			name = "Calendar"; sourceTree = "<group>";
+		};
+		C10000000000000000000015 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000008 /* MoodCalendarViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000016 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000009 /* MoodCalendarView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		C10000000000000000000017 /* CalmCorner */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000018 /* ViewModels */,
+				C10000000000000000000019 /* Views */,
+			);
+			name = "CalmCorner"; sourceTree = "<group>";
+		};
+		C10000000000000000000018 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000010 /* CalmCornerViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000019 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000011 /* CalmCornerView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		C10000000000000000000020 /* Memories */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000021 /* ViewModels */,
+				C10000000000000000000022 /* Views */,
+			);
+			name = "Memories"; sourceTree = "<group>";
+		};
+		C10000000000000000000021 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000012 /* MemoriesViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000022 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000013 /* MemoriesView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		C10000000000000000000023 /* ReflectionPrompts */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000024 /* ViewModels */,
+				C10000000000000000000025 /* Views */,
+			);
+			name = "ReflectionPrompts"; sourceTree = "<group>";
+		};
+		C10000000000000000000024 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000014 /* ReflectionPromptsViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000025 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000015 /* ReflectionPromptsView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		C10000000000000000000026 /* Streaks */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000027 /* ViewModels */,
+				C10000000000000000000028 /* Views */,
+			);
+			name = "Streaks"; sourceTree = "<group>";
+		};
+		C10000000000000000000027 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000020 /* StreaksViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000028 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000021 /* StreaksView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
 		};
 		550DC2822069528690D34C92 /* Authentication */ = {
 			isa = PBXGroup;
@@ -383,8 +624,12 @@
 		F5E5378123EBCA859A630400 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				B10000000000000000000016 /* PersonalizationStudioView.swift */,
+				B10000000000000000000017 /* PrivacyControlsView.swift */,
 				32B90052E4F6A4D5528293F8 /* PrivacyInfoView.swift */,
+				B10000000000000000000018 /* RemindersView.swift */,
 				1DF8639A24F5EE7EEEDA0C0F /* SettingsView.swift */,
+				B10000000000000000000019 /* WidgetSettingsView.swift */,
 			);
 			name = "Views"; sourceTree = "<group>";
 		};
@@ -400,11 +645,30 @@
 			isa = PBXGroup;
 			children = (
 				A5A79D29DE49394176218F28 /* DailyMoodJournal.app */,
+				B10000000000000000000027 /* DailyMoodJournalWidgets.appex */,
+				B10000000000000000000029 /* DailyMoodJournalTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
+
+/* Begin PBXContainerItemProxy section */
+		D10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CF929F03277BA85616CD39AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000001;
+			remoteInfo = DailyMoodJournalWidgets;
+		};
+		D10000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CF929F03277BA85616CD39AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DB355528E0C9446E0DD98E96;
+			remoteInfo = DailyMoodJournal;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXNativeTarget section */
 		DB355528E0C9446E0DD98E96 /* DailyMoodJournal */ = {
@@ -414,17 +678,66 @@
 				CDBAA4CFDE304E0C4B3617D7 /* Sources */,
 				0B8DA9AA4AA8CA652E3473FA /* Frameworks */,
 				0C6924F3086872EF42E191E9 /* Resources */,
+				C10000000000000000000001 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D10000000000000000000003 /* PBXTargetDependency */,
 			);
 			name = DailyMoodJournal;
 			productName = DailyMoodJournal;
 			productReference = A5A79D29DE49394176218F28 /* DailyMoodJournal.app */;
 			productType = "com.apple.product-type.application";
 		};
+		E10000000000000000000001 /* DailyMoodJournalWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000000000000000000001 /* Build configuration list for PBXNativeTarget "DailyMoodJournalWidgets" */;
+			buildPhases = (
+				E10000000000000000000002 /* Sources */,
+				C10000000000000000000002 /* Frameworks */,
+				E10000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DailyMoodJournalWidgets;
+			productName = DailyMoodJournalWidgets;
+			productReference = B10000000000000000000027 /* DailyMoodJournalWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E10000000000000000000004 /* DailyMoodJournalTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000000000000000000002 /* Build configuration list for PBXNativeTarget "DailyMoodJournalTests" */;
+			buildPhases = (
+				E10000000000000000000005 /* Sources */,
+				C10000000000000000000003 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D10000000000000000000004 /* PBXTargetDependency */,
+			);
+			name = DailyMoodJournalTests;
+			productName = DailyMoodJournalTests;
+			productReference = B10000000000000000000029 /* DailyMoodJournalTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXTargetDependency section */
+		D10000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000001 /* DailyMoodJournalWidgets */;
+			targetProxy = D10000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DB355528E0C9446E0DD98E96 /* DailyMoodJournal */;
+			targetProxy = D10000000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		CF929F03277BA85616CD39AA /* Project object */ = {
@@ -448,6 +761,8 @@
 			projectRoot = "";
 			targets = (
 				DB355528E0C9446E0DD98E96 /* DailyMoodJournal */,
+				E10000000000000000000001 /* DailyMoodJournalWidgets */,
+				E10000000000000000000004 /* DailyMoodJournalTests */,
 			);
 		};
 /* End PBXProject section */
@@ -458,6 +773,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D07C045E174FA1F8CAEF298 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -511,6 +833,47 @@
 				603817F906481A1C671E4B16 /* SettingsViewModel.swift */,
 				3209DD62CD01FFDF49E4DEB2 /* PrivacyInfoView.swift */,
 				A9558B8C4BB8B2050D929811 /* SettingsView.swift */,
+				A10000000000000000000001 /* MoreHubView.swift in Sources */,
+				A10000000000000000000002 /* JournalExportService.swift in Sources */,
+				A10000000000000000000003 /* ReminderManager.swift in Sources */,
+				A10000000000000000000004 /* PromptCategory.swift in Sources */,
+				A10000000000000000000005 /* ReflectionResponse.swift in Sources */,
+				A10000000000000000000006 /* MemoriesCollection.swift in Sources */,
+				A10000000000000000000007 /* StreakStatistics.swift in Sources */,
+				A10000000000000000000008 /* MoodCalendarViewModel.swift in Sources */,
+				A10000000000000000000009 /* MoodCalendarView.swift in Sources */,
+				A10000000000000000000010 /* CalmCornerViewModel.swift in Sources */,
+				A10000000000000000000011 /* CalmCornerView.swift in Sources */,
+				A10000000000000000000012 /* MemoriesViewModel.swift in Sources */,
+				A10000000000000000000013 /* MemoriesView.swift in Sources */,
+				A10000000000000000000014 /* ReflectionPromptsViewModel.swift in Sources */,
+				A10000000000000000000015 /* ReflectionPromptsView.swift in Sources */,
+				A10000000000000000000016 /* PersonalizationStudioView.swift in Sources */,
+				A10000000000000000000017 /* PrivacyControlsView.swift in Sources */,
+				A10000000000000000000018 /* RemindersView.swift in Sources */,
+				A10000000000000000000019 /* WidgetSettingsView.swift in Sources */,
+				A10000000000000000000020 /* StreaksViewModel.swift in Sources */,
+				A10000000000000000000021 /* StreaksView.swift in Sources */,
+				A10000000000000000000022 /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000023 /* WidgetSnapshot.swift in Sources */,
+				A10000000000000000000024 /* DailyMoodJournalWidgetsBundle.swift in Sources */,
+				A10000000000000000000025 /* MoodJournalTimelineProvider.swift in Sources */,
+				A10000000000000000000026 /* MoodJournalWidgetViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000028 /* DailyMoodJournalTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -577,6 +940,64 @@
 			};
 			name = Release;
 		};
+		F20000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DailyMoodJournalWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mood Journal Widgets";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailymoodjournal.javaclient.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F20000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DailyMoodJournalWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mood Journal Widgets";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailymoodjournal.javaclient.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F20000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailymoodjournal.javaclient.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyMoodJournal.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyMoodJournal";
+			};
+			name = Debug;
+		};
+		F20000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailymoodjournal.javaclient.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyMoodJournal.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyMoodJournal";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -594,6 +1015,24 @@
 			buildConfigurations = (
 				592082B555E313494AF92246 /* Debug */,
 				BBDE2CA8DCA50EFE424506B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000000000000000000001 /* Build configuration list for PBXNativeTarget "DailyMoodJournalWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000000000000000000001 /* Debug */,
+				F20000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000000000000000000002 /* Build configuration list for PBXNativeTarget "DailyMoodJournalTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000000000000000000003 /* Debug */,
+				F20000000000000000000004 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

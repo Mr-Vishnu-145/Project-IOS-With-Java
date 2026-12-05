@@ -50,6 +50,15 @@ final class JournalDetailViewModel {
         }
     }
 
+    func toggleFavorite() async {
+        errorMessage = nil
+        do {
+            entry = try await repository.setFavorite(!entry.isFavorite, for: entry.id)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func toggleStatus() async {
         errorMessage = nil
         let nextStatus: EntryStatus = entry.status == .draft ? .published : .draft

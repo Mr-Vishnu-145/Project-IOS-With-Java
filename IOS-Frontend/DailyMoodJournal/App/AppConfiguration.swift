@@ -9,18 +9,51 @@ enum AppConfiguration {
     /// Base URL for the hosted Java Spring Boot + PostgreSQL REST API on Render.
     static let apiBaseURL = URL(string: "https://project-ios-with-java.onrender.com/api/entries")!
 
+    /// Base URL for reflection prompt responses derived from `apiBaseURL`.
+    static var reflectionsBaseURL: URL {
+        apiBaseURL.deletingLastPathComponent().appendingPathComponent("reflections")
+    }
+
+    enum AppGroup {
+        static let suiteName = "group.com.dailymoodjournal.javaclient.shared"
+        static let widgetSnapshotKey = "dmj.widget.snapshot.v1"
+    }
+
     static let maxTitleLength = 120
     static let maxNotesLength = 5000
+    static let maxPromptResponseLength = 5000
     static let minPINLength = 4
     static let maxPINLength = 6
     static let dashboardRecentLimit = 5
+    static let defaultWeeklyGoal = 5
 
     enum StorageKeys {
         static let appearancePreference = "dmj.settings.appearance"
+        static let accentTheme = "dmj.personalization.accentTheme"
+        static let textSizePreference = "dmj.personalization.textSize"
+        static let reduceMotionOverride = "dmj.personalization.reduceMotion"
+        static let selectedAppIcon = "dmj.personalization.appIcon"
+
         static let appLockEnabled = "dmj.security.appLockEnabled"
         static let biometricUnlockEnabled = "dmj.security.biometricUnlockEnabled"
         static let lockBehavior = "dmj.security.lockBehavior"
         static let lastBackgroundTimestamp = "dmj.security.lastBackgroundTimestamp"
+        static let privacyPreviewEnabled = "dmj.security.privacyPreviewEnabled"
+        static let confirmBeforeDelete = "dmj.security.confirmBeforeDelete"
+
+        static let weeklyGoalTarget = "dmj.goals.weeklyTarget"
+        static let memoryRemindersEnabled = "dmj.memories.remindersEnabled"
+        static let hideSensitiveWidgetContent = "dmj.widgets.hideSensitive"
+        static let selectedWidgetPreviewStyle = "dmj.widgets.previewStyle"
+
+        static let reminderEnabled = "dmj.reminders.enabled"
+        static let reminderHour = "dmj.reminders.hour"
+        static let reminderMinute = "dmj.reminders.minute"
+        static let reminderWeekdays = "dmj.reminders.weekdays"
+        static let reminderQuietHoursEnabled = "dmj.reminders.quietHoursEnabled"
+        static let reminderQuietStartMinutes = "dmj.reminders.quietStartMinutes"
+        static let reminderQuietEndMinutes = "dmj.reminders.quietEndMinutes"
+        static let reminderMessage = "dmj.reminders.message"
     }
 
     enum Keychain {
@@ -30,6 +63,7 @@ enum AppConfiguration {
     }
 
     static let journalDataDidChangeNotification = Notification.Name("dmj.java.journalDataDidChange")
+    static let reflectionDataDidChangeNotification = Notification.Name("dmj.java.reflectionDataDidChange")
 }
 
 enum AppearancePreference: String, CaseIterable, Identifiable, Sendable {

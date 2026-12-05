@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// Primary 4-tab container for the SwiftUI iOS client backed by Java + MySQL.
+/// Primary 5-tab container integrating existing workflows with Calendar, Calm Corner, and More hub.
 struct RootTabView: View {
     enum Tab: Hashable {
-        case dashboard, journal, search, settings
+        case dashboard, journal, calendar, calm, more
     }
 
+    @Environment(ThemeManager.self) private var themeManager
     let repository: any JournalRepository
     let appLockManager: AppLockManager
+    let reminderManager: ReminderManager
 
     @State private var selectedTab: Tab = .dashboard
 
@@ -16,9 +18,12 @@ struct RootTabView: View {
             DashboardView(
                 viewModel: DashboardViewModel(repository: repository),
                 repository: repository,
-                onViewAllEntries: { selectedTab = .journal }
+                appLockManager: appLockManager,
+                reminderManager: reminderManager,
+                onViewAllEntries: { selectedTab = .journal },
+                onOpenCalendar: { selectedTab = .calendar }
             )
-            .tabItem { Label("Dashboard", systemImage: "house.fill") }
+            .tabItem { Label("Home", systemImage: "house.fill") }
             .tag(Tab.dashboard)
 
             JournalListView(
@@ -28,22 +33,27 @@ struct RootTabView: View {
             .tabItem { Label("Journal", systemImage: "book.pages.fill") }
             .tag(Tab.journal)
 
-            SearchFilterView(
-                viewModel: SearchFilterViewModel(repository: repository),
+            MoodCalendarView(
+                viewModel: MoodCalendarViewModel(repository: repository),
                 repository: repository
             )
-            .tabItem { Label("Search", systemImage: "magnifyingglass") }
-            .tag(Tab.search)
+            .tabItem { Label("Calendar", systemImage: "calendar") }
+            .tag(Tab.calendar)
 
-            SettingsView(
-                viewModel: SettingsViewModel(
-                    repository: repository,
-                    appLockManager: appLockManager
-                )
+            CalmCornerView(
+                viewModel: CalmCornerViewModel()
             )
-            .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-            .tag(Tab.settings)
+            .tabItem { Label("Calm", systemImage: "leaf.fill") }
+            .tag(Tab.calm)
+
+            MoreHubView(
+                repository: repository,
+                appLockManager: appLockManager,
+                reminderManager: reminderManager
+            )
+            .tabItem { Label("More", systemImage: "square.grid.2x2.fill") }
+            .tag(Tab.more)
         }
-        .tint(AppTheme.accent)
+        .tint(themeManager.accentColor)
     }
 }

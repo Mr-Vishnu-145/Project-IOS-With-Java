@@ -31,6 +31,11 @@ final class JournalEditorViewModel {
     var notes: String
     var status: EntryStatus
     var isPinned: Bool
+    var isFavorite: Bool
+    var promptCategory: PromptCategory?
+    var promptQuestion: String?
+    var tags: [String]
+    var customTagInput: String = ""
 
     private(set) var isSaving: Bool = false
     private(set) var validationErrorMessage: String?
@@ -41,7 +46,19 @@ final class JournalEditorViewModel {
     let mode: Mode
     private let repository: any JournalRepository
 
-    init(mode: Mode, repository: any JournalRepository) {
+    static let suggestedTags = [
+        "Morning", "Evening", "Mindfulness", "Gratitude",
+        "Self-Care", "Breakthrough", "Rest", "Connection"
+    ]
+
+    init(
+        mode: Mode,
+        repository: any JournalRepository,
+        initialDate: Date = Date(),
+        initialPromptCategory: PromptCategory? = nil,
+        initialPromptQuestion: String? = nil,
+        initialNotes: String? = nil
+    ) {
         self.mode = mode
         self.repository = repository
 
@@ -50,10 +67,14 @@ final class JournalEditorViewModel {
             self.title = ""
             self.category = .personal
             self.mood = .happy
-            self.journalDate = Date()
-            self.notes = ""
+            self.journalDate = initialDate
+            self.notes = initialNotes ?? ""
             self.status = .published
             self.isPinned = false
+            self.isFavorite = false
+            self.promptCategory = initialPromptCategory
+            self.promptQuestion = initialPromptQuestion
+            self.tags = []
         case .edit(let entry):
             self.title = entry.title
             self.category = entry.category
@@ -62,12 +83,36 @@ final class JournalEditorViewModel {
             self.notes = entry.notes
             self.status = entry.status
             self.isPinned = entry.isPinned
+            self.isFavorite = entry.isFavorite
+            self.promptCategory = entry.promptCategory
+            self.promptQuestion = entry.promptQuestion
+            self.tags = entry.tags
         }
     }
 
     var titleCharacterCount: Int { title.count }
     var notesCharacterCount: Int { notes.count }
     var canSubmit: Bool { !isSaving && !didSaveSuccessfully }
+
+    func toggleTag(_ tag: String) {
+        if let idx = tags.firstIndex(of: tag) {
+            tags.remove(at: idx)
+        } else {
+            tags.append(tag)
+        }
+    }
+
+    func addCustomTag() {
+        let cleaned = customTagInput
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+            .replacingOccurrences(of: ",", with: "")
+        guard !cleaned.isEmpty else { return }
+        if !tags.contains(cleaned) {
+            tags.append(cleaned)
+        }
+        customTagInput = ""
+    }
 
     func validate(for targetStatus: EntryStatus? = nil) throws {
         let effectiveStatus = targetStatus ?? status
@@ -119,7 +164,11 @@ final class JournalEditorViewModel {
                     category: category,
                     journalDate: journalDate,
                     status: targetStatus,
-                    isPinned: isPinned
+                    isPinned: isPinned,
+                    isFavorite: isFavorite,
+                    promptCategory: promptCategory,
+                    promptQuestion: promptQuestion,
+                    tags: tags
                 )
             case .edit(let existing):
                 try await repository.updateEntry(
@@ -130,11 +179,15 @@ final class JournalEditorViewModel {
                     category: category,
                     journalDate: journalDate,
                     status: targetStatus,
-                    isPinned: isPinned
+                    isPinned: isPinned,
+                    isFavorite: isFavorite,
+                    promptCategory: promptCategory,
+                    promptQuestion: promptQuestion,
+                    tags: tags
                 )
             }
             didSaveSuccessfully = true
-            successMessage = targetStatus == .draft ? "Draft saved to MySQL." : "Journal entry saved to MySQL."
+            successMessage = targetStatus == .draft ? "Draft saved." : "Journal entry saved."
             return true
         } catch {
             saveErrorMessage = error.localizedDescription

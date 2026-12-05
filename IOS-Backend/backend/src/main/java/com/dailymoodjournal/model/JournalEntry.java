@@ -48,6 +48,19 @@ public class JournalEntry {
     @Column(name = "is_pinned", nullable = false)
     private boolean isPinned;
 
+    @Column(name = "is_favorite", nullable = false)
+    private boolean isFavorite = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "prompt_category", length = 40)
+    private PromptCategory promptCategory;
+
+    @Column(name = "prompt_question", length = 500)
+    private String promptQuestion;
+
+    @Column(name = "emotion_tags", length = 500)
+    private String emotionTags;
+
     public JournalEntry() {
     }
 
@@ -151,5 +164,37 @@ public class JournalEntry {
 
     public void setPinned(boolean pinned) {
         isPinned = pinned;
+    }
+
+    public boolean isFavorite() {
+        return isFavorite;
+    }
+
+    public void setFavorite(boolean favorite) {
+        isFavorite = favorite;
+    }
+
+    public PromptCategory getPromptCategory() {
+        return promptCategory;
+    }
+
+    public void setPromptCategory(PromptCategory promptCategory) {
+        this.promptCategory = promptCategory;
+    }
+
+    public String getPromptQuestion() {
+        return promptQuestion;
+    }
+
+    public void setPromptQuestion(String promptQuestion) {
+        this.promptQuestion = promptQuestion;
+    }
+
+    public String getEmotionTags() {
+        return emotionTags;
+    }
+
+    public void setEmotionTags(String emotionTags) {
+        this.emotionTags = emotionTags;
     }
 }

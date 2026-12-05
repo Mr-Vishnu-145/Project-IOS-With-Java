@@ -3,6 +3,8 @@ package com.dailymoodjournal.controller;
 import com.dailymoodjournal.dto.DashboardStatsResponse;
 import com.dailymoodjournal.dto.JournalEntryRequest;
 import com.dailymoodjournal.dto.JournalEntryResponse;
+import com.dailymoodjournal.dto.MemoriesResponse;
+import com.dailymoodjournal.dto.StreakStatsResponse;
 import com.dailymoodjournal.model.EntryStatus;
 import com.dailymoodjournal.model.JournalCategory;
 import com.dailymoodjournal.model.Mood;
@@ -62,6 +64,21 @@ public class JournalEntryController {
         return service.getDashboardStats(referenceDate);
     }
 
+    @GetMapping("/streaks")
+    public StreakStatsResponse getStreaks(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate referenceDate,
+            @RequestParam(defaultValue = "5") int weeklyGoal
+    ) {
+        return service.getStreakStats(referenceDate, weeklyGoal);
+    }
+
+    @GetMapping("/memories")
+    public MemoriesResponse getMemories(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate referenceDate
+    ) {
+        return service.getMemories(referenceDate);
+    }
+
     @GetMapping("/{id}")
     public JournalEntryResponse getEntry(@PathVariable String id) {
         return service.findById(id);
@@ -88,6 +105,15 @@ public class JournalEntryController {
     ) {
         boolean pinned = Boolean.TRUE.equals(payload.get("pinned"));
         return service.setPinned(id, pinned);
+    }
+
+    @PatchMapping("/{id}/favorite")
+    public JournalEntryResponse setFavorite(
+            @PathVariable String id,
+            @RequestBody Map<String, Boolean> payload
+    ) {
+        boolean favorite = Boolean.TRUE.equals(payload.get("favorite"));
+        return service.setFavorite(id, favorite);
     }
 
     @PatchMapping("/{id}/status")
