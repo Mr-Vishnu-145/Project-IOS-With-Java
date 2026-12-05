@@ -69,31 +69,4 @@ enum WidgetSnapshotStore {
             #endif
         }
     }
-
-    static func buildPrivacySafeSnapshot(
-        entries: [JournalEntry],
-        streakStats: StreakStatistics,
-        dailyPromptQuestion: String,
-        hideSensitiveContent: Bool,
-        accentThemeRaw: String
-    ) -> WidgetSnapshot {
-        let sorted = entries.sorted {
-            if $0.journalDate != $1.journalDate {
-                return $0.journalDate > $1.journalDate
-            }
-            return $0.createdAt > $1.createdAt
-        }
-        let latest = sorted.first
-        return WidgetSnapshot(
-            latestMoodName: hideSensitiveContent ? nil : latest?.mood.displayName,
-            latestMoodEmoji: hideSensitiveContent ? "🔒" : latest?.mood.emoji,
-            latestEntryTitle: hideSensitiveContent ? nil : latest?.title,
-            currentStreak: streakStats.currentStreak,
-            totalEntries: entries.count,
-            dailyPromptQuestion: dailyPromptQuestion,
-            hideSensitiveContent: hideSensitiveContent,
-            accentThemeRaw: accentThemeRaw,
-            updatedAt: Date()
-        )
-    }
 }
