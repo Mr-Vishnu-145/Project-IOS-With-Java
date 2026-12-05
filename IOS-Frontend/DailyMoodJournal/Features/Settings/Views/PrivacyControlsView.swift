@@ -62,6 +62,22 @@ struct PrivacyControlsView: View {
 
     private var securityControlsSection: some View {
         Section {
+            if let authSessionManager = viewModel.authSessionManager {
+                Toggle(
+                    "Enable \(authSessionManager.biometricAvailability.displayName) Session Unlock",
+                    isOn: Binding(
+                        get: { authSessionManager.isBiometricSessionEnabled },
+                        set: { enabled in
+                            Task {
+                                await viewModel.toggleFaceIDSessionUnlock(enabled)
+                            }
+                        }
+                    )
+                )
+                .disabled(!authSessionManager.biometricAvailability.isAvailable)
+                .tint(AppTheme.accent)
+            }
+
             Toggle("Enable App Lock", isOn: Binding(
                 get: { viewModel.appLockManager.isAppLockEnabled },
                 set: { enabled in
@@ -103,6 +119,14 @@ struct PrivacyControlsView: View {
             if viewModel.appLockManager.hasAppPIN {
                 Button("Remove App PIN", role: .destructive) {
                     viewModel.removeAppPIN()
+                }
+            }
+
+            if viewModel.authSessionManager?.isBiometricSessionEnabled == true || viewModel.appLockManager.isAppLockEnabled {
+                Button {
+                    viewModel.lockJournalNow()
+                } label: {
+                    Label("Lock App Now", systemImage: "lock.fill")
                 }
             }
         } header: {

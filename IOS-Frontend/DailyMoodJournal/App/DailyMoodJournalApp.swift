@@ -19,10 +19,22 @@ struct DailyMoodJournalApp: App {
     @AppStorage(AppConfiguration.StorageKeys.privacyPreviewEnabled)
     private var privacyPreviewEnabled: Bool = true
 
-    @State private var repository = RemoteJournalRepository()
+    @State private var authSessionManager: AuthSessionManager
+    @State private var repository: RemoteJournalRepository
     @State private var appLockManager = AppLockManager()
     @State private var themeManager = ThemeManager()
     @State private var reminderManager = ReminderManager()
+
+    private let authService: any AuthServicing = RemoteAuthService()
+
+    init() {
+        let sessionManager = AuthSessionManager()
+        _authSessionManager = State(initialValue: sessionManager)
+        _repository = State(initialValue: RemoteJournalRepository(
+            accessTokenProvider: { sessionManager.activeAccessToken },
+            tokenRefreshHandler: { try await sessionManager.refreshAccessTokenForAPI() }
+        ))
+    }
 
     private var shouldObscurePreview: Bool {
         privacyPreviewEnabled && scenePhase != .active && !appLockManager.isShowingLaunchSplash
@@ -36,17 +48,47 @@ struct DailyMoodJournalApp: App {
                         LaunchSplashView()
                             .task {
                                 await appLockManager.completeLaunchSplash()
+                                await authSessionManager.restoreSessionOnLaunch()
                             }
-                    } else if appLockManager.isLocked {
-                        AppLockView(
-                            viewModel: AppLockViewModel(appLockManager: appLockManager)
-                        )
                     } else {
-                        RootTabView(
-                            repository: repository,
-                            appLockManager: appLockManager,
-                            reminderManager: reminderManager
-                        )
+                        switch authSessionManager.authState {
+                        case .restoring:
+                            LaunchSplashView()
+
+                        case .unauthenticated:
+                            WelcomeAuthView(
+                                authSessionManager: authSessionManager,
+                                authService: authService
+                            )
+
+                        case .biometricLocked(let lockedUser):
+                            BiometricSessionUnlockView(
+                                user: lockedUser,
+                                authSessionManager: authSessionManager
+                            )
+
+                        case .authenticated(let activeUser):
+                            if appLockManager.isLocked {
+                                AppLockView(
+                                    viewModel: AppLockViewModel(
+                                        appLockManager: appLockManager,
+                                        onSignOut: {
+                                            Task {
+                                                await authSessionManager.logout()
+                                            }
+                                        }
+                                    )
+                                )
+                            } else {
+                                RootTabView(
+                                    repository: repository,
+                                    appLockManager: appLockManager,
+                                    reminderManager: reminderManager,
+                                    authSessionManager: authSessionManager
+                                )
+                                .id(activeUser.id)
+                            }
+                        }
                     }
                 }
                 .environment(themeManager)
@@ -58,12 +100,25 @@ struct DailyMoodJournalApp: App {
                     privacySwitcherCover
                 }
             }
+            .sheet(isPresented: Binding(
+                get: { authSessionManager.shouldOfferFaceIDSetup },
+                set: { presented in
+                    if !presented {
+                        authSessionManager.dismissFaceIDOptInPrompt()
+                    }
+                }
+            )) {
+                FaceIDSetupPromptSheet(authSessionManager: authSessionManager)
+                    .environment(themeManager)
+            }
             .onChange(of: scenePhase) { _, newPhase in
                 switch newPhase {
                 case .background:
                     appLockManager.handleSceneDidEnterBackground()
+                    authSessionManager.handleSceneDidEnterBackground(lockBehavior: appLockManager.lockBehavior)
                 case .active:
                     appLockManager.handleSceneDidBecomeActive()
+                    authSessionManager.handleSceneDidBecomeActive(lockBehavior: appLockManager.lockBehavior)
                 default:
                     break
                 }

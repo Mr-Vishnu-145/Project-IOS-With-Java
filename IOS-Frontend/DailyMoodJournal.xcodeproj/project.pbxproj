@@ -79,6 +79,17 @@
 		A10000000000000000000026 /* MoodJournalWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000025 /* MoodJournalWidgetViews.swift */; };
 		A10000000000000000000027 /* DailyMoodJournalWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000027 /* DailyMoodJournalWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000028 /* DailyMoodJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000028 /* DailyMoodJournalTests.swift */; };
+		A10000000000000000000030 /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000030 /* AuthModels.swift */; };
+		A10000000000000000000031 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000031 /* AuthService.swift */; };
+		A10000000000000000000032 /* AuthSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000032 /* AuthSessionManager.swift */; };
+		A10000000000000000000033 /* AuthFlowViewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000033 /* AuthFlowViewModels.swift */; };
+		A10000000000000000000034 /* AuthComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* AuthComponents.swift */; };
+		A10000000000000000000035 /* WelcomeAuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* WelcomeAuthView.swift */; };
+		A10000000000000000000036 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000036 /* LoginView.swift */; };
+		A10000000000000000000037 /* SignupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000037 /* SignupView.swift */; };
+		A10000000000000000000038 /* ForgotPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* ForgotPasswordView.swift */; };
+		A10000000000000000000039 /* BiometricSessionUnlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* BiometricSessionUnlockView.swift */; };
+		A10000000000000000000040 /* AuthenticationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000040 /* AuthenticationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -157,6 +168,17 @@
 		B10000000000000000000027 /* DailyMoodJournalWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DailyMoodJournalWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000028 /* DailyMoodJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DailyMoodJournalTests.swift"; path = "DailyMoodJournalTests/DailyMoodJournalTests.swift"; sourceTree = "<group>"; };
 		B10000000000000000000029 /* DailyMoodJournalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyMoodJournalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000030 /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthModels.swift"; path = "DailyMoodJournal/Data/Models/Auth/AuthModels.swift"; sourceTree = "<group>"; };
+		B10000000000000000000031 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthService.swift"; path = "DailyMoodJournal/Services/Auth/AuthService.swift"; sourceTree = "<group>"; };
+		B10000000000000000000032 /* AuthSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthSessionManager.swift"; path = "DailyMoodJournal/Services/Auth/AuthSessionManager.swift"; sourceTree = "<group>"; };
+		B10000000000000000000033 /* AuthFlowViewModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthFlowViewModels.swift"; path = "DailyMoodJournal/Features/Authentication/ViewModels/AuthFlowViewModels.swift"; sourceTree = "<group>"; };
+		B10000000000000000000034 /* AuthComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthComponents.swift"; path = "DailyMoodJournal/Features/Authentication/Views/AuthComponents.swift"; sourceTree = "<group>"; };
+		B10000000000000000000035 /* WelcomeAuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WelcomeAuthView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/WelcomeAuthView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000036 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LoginView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/LoginView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000037 /* SignupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SignupView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/SignupView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000038 /* ForgotPasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ForgotPasswordView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/ForgotPasswordView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000039 /* BiometricSessionUnlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BiometricSessionUnlockView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/BiometricSessionUnlockView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000040 /* AuthenticationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthenticationTests.swift"; path = "DailyMoodJournalTests/AuthenticationTests.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -230,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000028 /* DailyMoodJournalTests.swift */,
+				B10000000000000000000040 /* AuthenticationTests.swift */,
 			);
 			name = "DailyMoodJournalTests"; sourceTree = "<group>";
 		};
@@ -240,9 +263,25 @@
 				ACF9B4B869409730FEC629DA /* Core */,
 				92AC2C0D0B1EC239946F4DCD /* Data */,
 				CE669659E066A593231FDEF9 /* Features */,
+				C10000000000000000000030 /* Services */,
 				FC784B401EC05DC8F778D8B3 /* Resources */,
 			);
 			name = "DailyMoodJournal"; sourceTree = "<group>";
+		};
+		C10000000000000000000030 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000031 /* Auth */,
+			);
+			name = "Services"; sourceTree = "<group>";
+		};
+		C10000000000000000000031 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000031 /* AuthService.swift */,
+				B10000000000000000000032 /* AuthSessionManager.swift */,
+			);
+			name = "Auth"; sourceTree = "<group>";
 		};
 		05F4BC3876D79A7D0B67CA56 /* App */ = {
 			isa = PBXGroup;
@@ -325,8 +364,16 @@
 				D0B31C78A50F75C33C5E6499 /* Mood.swift */,
 				B10000000000000000000004 /* PromptCategory.swift */,
 				B10000000000000000000005 /* ReflectionResponse.swift */,
+				C10000000000000000000032 /* Auth */,
 			);
 			name = "Models"; sourceTree = "<group>";
+		};
+		C10000000000000000000032 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000030 /* AuthModels.swift */,
+			);
+			name = "Auth"; sourceTree = "<group>";
 		};
 		08D5110272D1A3CDBACE4E8A /* Repositories */ = {
 			isa = PBXGroup;
@@ -480,6 +527,7 @@
 			isa = PBXGroup;
 			children = (
 				7228EEF1B8B625ED4D424817 /* AppLockViewModel.swift */,
+				B10000000000000000000033 /* AuthFlowViewModels.swift */,
 			);
 			name = "ViewModels"; sourceTree = "<group>";
 		};
@@ -489,6 +537,12 @@
 				C495AB75DACD23AD301BD012 /* AppLockView.swift */,
 				B3F4B08FD277BAE9B36C9D0B /* LaunchSplashView.swift */,
 				1BE4269D1E5AA78E85E19942 /* PasscodeSetupSheet.swift */,
+				B10000000000000000000034 /* AuthComponents.swift */,
+				B10000000000000000000035 /* WelcomeAuthView.swift */,
+				B10000000000000000000036 /* LoginView.swift */,
+				B10000000000000000000037 /* SignupView.swift */,
+				B10000000000000000000038 /* ForgotPasswordView.swift */,
+				B10000000000000000000039 /* BiometricSessionUnlockView.swift */,
 			);
 			name = "Views"; sourceTree = "<group>";
 		};
@@ -855,6 +909,16 @@
 				A10000000000000000000020 /* StreaksViewModel.swift in Sources */,
 				A10000000000000000000021 /* StreaksView.swift in Sources */,
 				A10000000000000000000022 /* WidgetSnapshot.swift in Sources */,
+				A10000000000000000000030 /* AuthModels.swift in Sources */,
+				A10000000000000000000031 /* AuthService.swift in Sources */,
+				A10000000000000000000032 /* AuthSessionManager.swift in Sources */,
+				A10000000000000000000033 /* AuthFlowViewModels.swift in Sources */,
+				A10000000000000000000034 /* AuthComponents.swift in Sources */,
+				A10000000000000000000035 /* WelcomeAuthView.swift in Sources */,
+				A10000000000000000000036 /* LoginView.swift in Sources */,
+				A10000000000000000000037 /* SignupView.swift in Sources */,
+				A10000000000000000000038 /* ForgotPasswordView.swift in Sources */,
+				A10000000000000000000039 /* BiometricSessionUnlockView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -874,6 +938,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000028 /* DailyMoodJournalTests.swift in Sources */,
+				A10000000000000000000040 /* AuthenticationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

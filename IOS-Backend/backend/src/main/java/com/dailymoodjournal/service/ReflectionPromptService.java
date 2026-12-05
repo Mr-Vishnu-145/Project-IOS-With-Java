@@ -13,8 +13,12 @@ import com.dailymoodjournal.model.PromptCategory;
 import com.dailymoodjournal.model.ReflectionResponse;
 import com.dailymoodjournal.repository.JournalEntryRepository;
 import com.dailymoodjournal.repository.ReflectionResponseRepository;
+import com.dailymoodjournal.security.AuthenticatedUser;
+import com.dailymoodjournal.security.CurrentUserProvider;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +31,9 @@ public class ReflectionPromptService {
     private final ReflectionResponseRepository reflectionRepository;
     private final JournalEntryRepository journalRepository;
 
+    @Autowired(required = false)
+    private CurrentUserProvider currentUserProvider;
+
     public ReflectionPromptService(
             ReflectionResponseRepository reflectionRepository,
             JournalEntryRepository journalRepository
@@ -37,16 +44,25 @@ public class ReflectionPromptService {
 
     @Transactional(readOnly = true)
     public List<ReflectionResponseDto> findAll(PromptCategory category) {
-        List<ReflectionResponse> rows = category != null
-                ? reflectionRepository.findByPromptCategoryOrderByReflectionDateDescCreatedAtDesc(category)
-                : reflectionRepository.findAllByOrderByReflectionDateDescCreatedAtDesc();
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        List<ReflectionResponse> rows;
+        if (ownerId != null) {
+            rows = category != null
+                    ? reflectionRepository.findByOwnerUserIdAndPromptCategoryOrderByReflectionDateDescCreatedAtDesc(ownerId, category)
+                    : reflectionRepository.findByOwnerUserIdOrderByReflectionDateDescCreatedAtDesc(ownerId);
+        } else {
+            rows = category != null
+                    ? reflectionRepository.findByOwnerUserIdIsNullAndPromptCategoryOrderByReflectionDateDescCreatedAtDesc(category)
+                    : reflectionRepository.findByOwnerUserIdIsNullOrderByReflectionDateDescCreatedAtDesc();
+        }
         return rows.stream().map(ReflectionResponseDto::fromEntity).toList();
     }
 
     @Transactional
     public ReflectionResponseDto create(ReflectionResponseRequest request) {
         validateRequest(request);
-        String linkedId = normalizeLinkedEntryId(request.linkedEntryId());
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        String linkedId = normalizeLinkedEntryId(request.linkedEntryId(), ownerId);
         ReflectionResponse entity = new ReflectionResponse(
                 request.promptCategory(),
                 request.promptQuestion().trim(),
@@ -55,21 +71,22 @@ public class ReflectionPromptService {
                 request.reflectionDate(),
                 linkedId
         );
+        entity.setOwnerUserId(ownerId);
         return ReflectionResponseDto.fromEntity(reflectionRepository.save(entity));
     }
 
     @Transactional
     public ReflectionResponseDto update(String id, ReflectionResponseRequest request) {
         validateRequest(request);
-        ReflectionResponse entity = reflectionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected reflection response could not be found."));
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        ReflectionResponse entity = findOwnedReflectionOrThrow(id, ownerId);
 
         entity.setPromptCategory(request.promptCategory());
         entity.setPromptQuestion(request.promptQuestion().trim());
         entity.setResponseText(request.responseText().trim());
         entity.setMood(request.mood());
         entity.setReflectionDate(request.reflectionDate());
-        entity.setLinkedEntryId(normalizeLinkedEntryId(request.linkedEntryId()));
+        entity.setLinkedEntryId(normalizeLinkedEntryId(request.linkedEntryId(), ownerId));
         entity.setUpdatedAt(Instant.now());
 
         return ReflectionResponseDto.fromEntity(reflectionRepository.save(entity));
@@ -77,17 +94,15 @@ public class ReflectionPromptService {
 
     @Transactional
     public void delete(String id) {
-        ReflectionResponse entity = reflectionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected reflection response could not be found."));
+        ReflectionResponse entity = findOwnedReflectionOrThrow(id, resolveCurrentOwnerIdOrNull());
         reflectionRepository.delete(entity);
     }
 
     @Transactional
     public JournalEntryResponse attachToEntry(String reflectionId, String entryId) {
-        ReflectionResponse reflection = reflectionRepository.findById(reflectionId)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected reflection response could not be found."));
-        JournalEntry entry = journalRepository.findById(entryId)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        ReflectionResponse reflection = findOwnedReflectionOrThrow(reflectionId, ownerId);
+        JournalEntry entry = findOwnedEntryOrThrow(entryId, ownerId);
 
         String addition = "Prompt (" + reflection.getPromptCategory().getDisplayName() + "): "
                 + reflection.getPromptQuestion() + "\n" + reflection.getResponseText();
@@ -114,8 +129,8 @@ public class ReflectionPromptService {
 
     @Transactional
     public JournalEntryResponse promoteToJournalEntry(String reflectionId) {
-        ReflectionResponse reflection = reflectionRepository.findById(reflectionId)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected reflection response could not be found."));
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        ReflectionResponse reflection = findOwnedReflectionOrThrow(reflectionId, ownerId);
 
         String title = buildTitleFromPrompt(reflection.getPromptCategory(), reflection.getPromptQuestion());
         Mood mood = reflection.getMood() != null ? reflection.getMood() : Mood.CALM;
@@ -131,7 +146,7 @@ public class ReflectionPromptService {
         );
         entry.setPromptCategory(reflection.getPromptCategory());
         entry.setPromptQuestion(reflection.getPromptQuestion());
-        entry.setOwnerUserId(reflection.getOwnerUserId());
+        entry.setOwnerUserId(ownerId);
         JournalEntry saved = journalRepository.save(entry);
 
         reflection.setLinkedEntryId(saved.getId());
@@ -139,6 +154,31 @@ public class ReflectionPromptService {
         reflectionRepository.save(reflection);
 
         return JournalEntryResponse.fromEntity(saved);
+    }
+
+    private String resolveCurrentOwnerIdOrNull() {
+        if (currentUserProvider == null) {
+            return null;
+        }
+        return currentUserProvider.getCurrentUser()
+                .map(AuthenticatedUser::userId)
+                .orElse(null);
+    }
+
+    private ReflectionResponse findOwnedReflectionOrThrow(String id, String ownerId) {
+        Optional<ReflectionResponse> match = ownerId != null
+                ? reflectionRepository.findByIdAndOwnerUserId(id, ownerId)
+                : reflectionRepository.findByIdAndOwnerUserIdIsNull(id);
+        return match.orElseThrow(
+                () -> new ResourceNotFoundException("The selected reflection response could not be found."));
+    }
+
+    private JournalEntry findOwnedEntryOrThrow(String entryId, String ownerId) {
+        Optional<JournalEntry> match = ownerId != null
+                ? journalRepository.findByIdAndOwnerUserId(entryId, ownerId)
+                : journalRepository.findByIdAndOwnerUserIdIsNull(entryId);
+        return match.orElseThrow(
+                () -> new ResourceNotFoundException("The selected journal entry could not be found."));
     }
 
     private void validateRequest(ReflectionResponseRequest request) {
@@ -159,14 +199,12 @@ public class ReflectionPromptService {
         }
     }
 
-    private String normalizeLinkedEntryId(String linkedEntryId) {
+    private String normalizeLinkedEntryId(String linkedEntryId, String ownerId) {
         if (linkedEntryId == null || linkedEntryId.isBlank()) {
             return null;
         }
         String trimmed = linkedEntryId.trim();
-        if (!journalRepository.existsById(trimmed)) {
-            throw new ResourceNotFoundException("The linked journal entry could not be found.");
-        }
+        findOwnedEntryOrThrow(trimmed, ownerId);
         return trimmed;
     }
 

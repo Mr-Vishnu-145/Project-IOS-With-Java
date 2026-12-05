@@ -8,6 +8,7 @@ struct SettingsView: View {
 
     @State private var showingPINSetupSheet = false
     @State private var showingClearDataDialog = false
+    @State private var showingSignOutDialog = false
     @State private var showingSecurityAlert = false
     @State private var securityAlertMessage = ""
 
@@ -30,6 +31,7 @@ struct SettingsView: View {
                 }
             }
 
+            accountSection
             securitySection
             appearanceSection(theme: $theme)
             featuresShortcutsSection
@@ -52,6 +54,18 @@ struct SettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+        .confirmationDialog(
+            "Sign Out?",
+            isPresented: $showingSignOutDialog,
+            titleVisibility: .visible
+        ) {
+            Button("Sign Out", role: .destructive) {
+                Task { await viewModel.signOut() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Signing out revokes your session and removes saved tokens from this device Keychain.")
+        }
         .alert("Security Notice", isPresented: $showingSecurityAlert) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -65,8 +79,64 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var accountSection: some View {
+        if let user = viewModel.authSessionManager?.authState.authenticatedUser {
+            Section("Signed-In Account") {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(user.displayName)
+                            .font(.subheadline.weight(.semibold))
+                        Text(user.email)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(user.role)
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(themeManager.accentColor.opacity(0.14))
+                        .foregroundStyle(themeManager.accentColor)
+                        .clipShape(Capsule())
+                }
+
+                if viewModel.authSessionManager?.isBiometricSessionEnabled == true || viewModel.appLockManager.isAppLockEnabled {
+                    Button {
+                        viewModel.lockJournalNow()
+                    } label: {
+                        Label("Lock Journal Now", systemImage: "lock.fill")
+                    }
+                }
+
+                Button(role: .destructive) {
+                    showingSignOutDialog = true
+                } label: {
+                    Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+                .accessibilityIdentifier("settingsSignOutButton")
+            }
+        }
+    }
+
     private var securitySection: some View {
         Section("Security & App Lock") {
+            if let authSessionManager = viewModel.authSessionManager {
+                Toggle(
+                    "Enable \(authSessionManager.biometricAvailability.displayName)",
+                    isOn: Binding(
+                        get: { authSessionManager.isBiometricSessionEnabled },
+                        set: { enabled in
+                            Task {
+                                await viewModel.toggleFaceIDSessionUnlock(enabled)
+                            }
+                        }
+                    )
+                )
+                .disabled(!authSessionManager.biometricAvailability.isAvailable)
+                .tint(themeManager.accentColor)
+            }
+
             Toggle("Enable App Lock", isOn: Binding(
                 get: { viewModel.appLockManager.isAppLockEnabled },
                 set: { enabled in

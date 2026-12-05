@@ -8,7 +8,7 @@
 		<true/>
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Daily Mood Journal uses Face ID to protect private access to your journal reflections.</string>
+	<string>Face ID helps you securely unlock your Daily Mood &amp; Journal Reflection Log.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

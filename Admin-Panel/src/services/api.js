@@ -1,39 +1,40 @@
 import axios from 'axios';
 
-const TOKEN_STORAGE_KEY = 'calmpulse_admin_token';
-const USER_STORAGE_KEY = 'calmpulse_admin_user';
+const LEGACY_TOKEN_KEY = 'calmpulse_admin_token';
+const LEGACY_USER_KEY = 'calmpulse_admin_user';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const api = axios.create({
   baseURL,
   timeout: 15000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-export function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
-}
+let refreshPromise = null;
 
-export function getStoredUser() {
-  try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+export function clearLegacyStorage() {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.removeItem(LEGACY_TOKEN_KEY);
+    window.localStorage.removeItem(LEGACY_USER_KEY);
   }
 }
 
-export function storeSession(accessToken, user) {
-  localStorage.setItem(TOKEN_STORAGE_KEY, accessToken);
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-}
-
-export function clearSession() {
-  localStorage.removeItem(TOKEN_STORAGE_KEY);
-  localStorage.removeItem(USER_STORAGE_KEY);
+export function readCookie(name) {
+  if (typeof document === 'undefined') return null;
+  const cookies = document.cookie ? document.cookie.split('; ') : [];
+  for (const cookie of cookies) {
+    const idx = cookie.indexOf('=');
+    if (idx === -1) continue;
+    const key = decodeURIComponent(cookie.slice(0, idx));
+    if (key === name) {
+      return decodeURIComponent(cookie.slice(idx + 1));
+    }
+  }
+  return null;
 }
 
 export function extractErrorMessage(error, fallback = 'An unexpected error occurred.') {
@@ -54,29 +55,59 @@ export function extractErrorMessage(error, fallback = 'An unexpected error occur
 }
 
 api.interceptors.request.use((config) => {
-  const token = getStoredToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const method = (config.method || 'get').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const xsrf = readCookie('XSRF-TOKEN');
+    if (xsrf) {
+      config.headers['X-XSRF-TOKEN'] = xsrf;
+    }
   }
   return config;
 });
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
-    const requestUrl = error.config?.url || '';
-    const isAuthAttempt = requestUrl.includes('/auth/login');
+    const originalConfig = error.config || {};
+    const requestUrl = originalConfig.url || '';
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/refresh') ||
+      requestUrl.includes('/auth/me');
 
-    if (status === 401 && !isAuthAttempt) {
-      clearSession();
+    if (status === 401 && !isAuthEndpoint && !originalConfig._retried) {
+      originalConfig._retried = true;
+      try {
+        if (!refreshPromise) {
+          refreshPromise = api.post('/auth/refresh', {}).finally(() => {
+            refreshPromise = null;
+          });
+        }
+        await refreshPromise;
+        return api(originalConfig);
+      } catch (refreshErr) {
+        clearLegacyStorage();
+        window.dispatchEvent(new CustomEvent('admin-session-expired'));
+        return Promise.reject(refreshErr);
+      }
+    }
+
+    if (status === 401 && !requestUrl.includes('/auth/login') && !originalConfig.skipExpiredEvent) {
+      clearLegacyStorage();
       window.dispatchEvent(new CustomEvent('admin-session-expired'));
-    } else if (status === 403 && !isAuthAttempt && !requestUrl.includes('/admin/audit-logs')) {
+    } else if (
+      status === 403 &&
+      !requestUrl.includes('/auth/login') &&
+      !requestUrl.includes('/admin/audit-logs')
+    ) {
       window.dispatchEvent(new CustomEvent('admin-access-denied'));
     }
 
     return Promise.reject(error);
   }
 );
+
+clearLegacyStorage();
 
 export default api;

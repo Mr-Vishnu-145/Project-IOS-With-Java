@@ -5,6 +5,7 @@ struct MoreHubView: View {
     let repository: any JournalRepository
     let appLockManager: AppLockManager
     let reminderManager: ReminderManager
+    var authSessionManager: AuthSessionManager? = nil
 
     var body: some View {
         NavigationStack {
@@ -72,7 +73,8 @@ struct MoreHubView: View {
                         PrivacyControlsView(
                             viewModel: SettingsViewModel(
                                 repository: repository,
-                                appLockManager: appLockManager
+                                appLockManager: appLockManager,
+                                authSessionManager: authSessionManager
                             ),
                             repository: repository
                         )
@@ -84,7 +86,8 @@ struct MoreHubView: View {
                         SettingsView(
                             viewModel: SettingsViewModel(
                                 repository: repository,
-                                appLockManager: appLockManager
+                                appLockManager: appLockManager,
+                                authSessionManager: authSessionManager
                             ),
                             repository: repository,
                             reminderManager: reminderManager

@@ -14,6 +14,16 @@ enum AppConfiguration {
         apiBaseURL.deletingLastPathComponent().appendingPathComponent("reflections")
     }
 
+    /// Base URL for backend authentication endpoints derived from `apiBaseURL`.
+    static var authBaseURL: URL {
+        apiBaseURL.deletingLastPathComponent().appendingPathComponent("auth")
+    }
+
+    /// Base URL for published Calm Corner & Prompt content feeds.
+    static var publicContentBaseURL: URL {
+        apiBaseURL.deletingLastPathComponent().appendingPathComponent("content")
+    }
+
     enum AppGroup {
         static let suiteName = "group.com.dailymoodjournal.javaclient.shared"
         static let widgetSnapshotKey = "dmj.widget.snapshot.v1"
@@ -54,16 +64,25 @@ enum AppConfiguration {
         static let reminderQuietStartMinutes = "dmj.reminders.quietStartMinutes"
         static let reminderQuietEndMinutes = "dmj.reminders.quietEndMinutes"
         static let reminderMessage = "dmj.reminders.message"
+
+        static let faceIDSessionUnlockEnabled = "dmj.auth.faceIDSessionUnlockEnabled"
+        static let hasDismissedFaceIDOptIn = "dmj.auth.hasDismissedFaceIDOptIn"
+        static let rememberedEmail = "dmj.auth.rememberedEmail"
     }
 
     enum Keychain {
         static let service = "com.dailymoodjournal.javaclient.keychain"
         static let pinHashAccount = "app_pin_hash_v1"
         static let pinSaltAccount = "app_pin_salt_v1"
+        static let accessTokenAccount = "auth_access_token_v1"
+        static let refreshTokenAccount = "auth_refresh_token_v1"
+        static let biometricRefreshTokenAccount = "auth_biometric_refresh_token_v1"
+        static let userProfileAccount = "auth_user_profile_v1"
     }
 
     static let journalDataDidChangeNotification = Notification.Name("dmj.java.journalDataDidChange")
     static let reflectionDataDidChangeNotification = Notification.Name("dmj.java.reflectionDataDidChange")
+    static let authSessionDidExpireNotification = Notification.Name("dmj.java.authSessionDidExpire")
 }
 
 enum AppearancePreference: String, CaseIterable, Identifiable, Sendable {

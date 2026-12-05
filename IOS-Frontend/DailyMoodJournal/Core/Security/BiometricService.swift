@@ -54,6 +54,7 @@ protocol BiometricAuthenticating: Sendable {
     func canEvaluateDevicePasscode() -> Bool
     func authenticateWithBiometrics(reason: String) async -> BiometricAuthResult
     func authenticateWithDevicePasscode(reason: String) async -> BiometricAuthResult
+    func authenticateForKeychainAccess(reason: String) async -> (BiometricAuthResult, LAContext?)
 }
 
 /// Production `LocalAuthentication` wrapper.
@@ -95,36 +96,42 @@ final class BiometricService: BiometricAuthenticating, @unchecked Sendable {
     }
 
     func authenticateWithBiometrics(reason: String) async -> BiometricAuthResult {
-        await evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, reason: reason)
+        let (result, _) = await evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, reason: reason)
+        return result
     }
 
     func authenticateWithDevicePasscode(reason: String) async -> BiometricAuthResult {
-        await evaluatePolicy(.deviceOwnerAuthentication, reason: reason)
+        let (result, _) = await evaluatePolicy(.deviceOwnerAuthentication, reason: reason)
+        return result
     }
 
-    private func evaluatePolicy(_ policy: LAPolicy, reason: String) async -> BiometricAuthResult {
+    func authenticateForKeychainAccess(reason: String) async -> (BiometricAuthResult, LAContext?) {
+        await evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, reason: reason)
+    }
+
+    private func evaluatePolicy(_ policy: LAPolicy, reason: String) async -> (BiometricAuthResult, LAContext?) {
         let context = LAContext()
-        context.localizedFallbackTitle = "Use Passcode"
+        context.localizedFallbackTitle = "Use Password"
 
         var precheckError: NSError?
         guard context.canEvaluatePolicy(policy, error: &precheckError) else {
             if let laError = precheckError as? LAError {
-                return Self.mapError(laError)
+                return (Self.mapError(laError), nil)
             }
-            return .unavailable(precheckError?.localizedDescription ?? "Authentication is unavailable on this device.")
+            return (.unavailable(precheckError?.localizedDescription ?? "Authentication is unavailable on this device."), nil)
         }
 
         return await withCheckedContinuation { continuation in
             context.evaluatePolicy(policy, localizedReason: reason) { success, error in
                 if success {
-                    continuation.resume(returning: .authenticated)
+                    continuation.resume(returning: (.authenticated, context))
                     return
                 }
                 if let laError = error as? LAError {
-                    continuation.resume(returning: Self.mapError(laError))
+                    continuation.resume(returning: (Self.mapError(laError), nil))
                     return
                 }
-                continuation.resume(returning: .failed(error?.localizedDescription ?? "Authentication failed. Please try again."))
+                continuation.resume(returning: (.failed(error?.localizedDescription ?? "Authentication failed. Please try again."), nil))
             }
         }
     }
@@ -153,7 +160,7 @@ final class BiometricService: BiometricAuthenticating, @unchecked Sendable {
         case .biometryNotEnrolled:
             return "No Face ID or Touch ID is enrolled in iOS Settings."
         case .biometryLockout:
-            return "Biometrics are temporarily locked after too many failed attempts. Please unlock using your passcode."
+            return "Biometrics are temporarily locked after too many failed attempts. Please sign in with your password."
         case .passcodeNotSet:
             return "Set a device passcode in iOS Settings or configure an App PIN to lock your journal."
         default:

@@ -1,8 +1,9 @@
 import CryptoKit
 import Foundation
+import LocalAuthentication
 import Security
 
-/// Abstraction for secure local credential storage (used for an optional user-defined App PIN).
+/// Abstraction for secure local credential storage (App PIN + authenticated session credentials).
 protocol SecureCredentialStore: Sendable {
     func hasAppPIN() -> Bool
     func saveAppPIN(_ pin: String) throws
@@ -10,10 +11,24 @@ protocol SecureCredentialStore: Sendable {
     func clearAppPIN() throws
 }
 
-enum KeychainError: LocalizedError {
+protocol AuthSessionStoring: Sendable {
+    func saveSessionTokens(accessToken: String, refreshToken: String?, user: AuthUserProfile) throws
+    func readAccessToken() -> String?
+    func readRefreshToken() -> String?
+    func readCachedUserProfile() -> AuthUserProfile?
+    func saveBiometricProtectedRefreshToken(_ refreshToken: String) throws
+    func readBiometricProtectedRefreshToken(using context: LAContext?) throws -> String?
+    func hasBiometricProtectedCredential() -> Bool
+    func clearBiometricProtectedCredential() throws
+    func clearAllSessionCredentials() throws
+}
+
+enum KeychainError: LocalizedError, Equatable {
     case invalidPINFormat
     case unexpectedStatus(OSStatus)
     case encodingError
+    case accessControlCreationFailed
+    case biometricCredentialInvalidated
 
     var errorDescription: String? {
         switch self {
@@ -23,22 +38,33 @@ enum KeychainError: LocalizedError {
             return "Keychain operation failed (status \(status))."
         case .encodingError:
             return "Could not encode security credential."
+        case .accessControlCreationFailed:
+            return "Could not configure biometric Keychain access control on this device."
+        case .biometricCredentialInvalidated:
+            return "Biometric enrollment changed or the credential expired. Please sign in with your password."
         }
     }
 }
 
-/// Keychain-backed credential store for an optional user-configured App PIN.
+/// Keychain-backed credential store for App PINs, JWT tokens, and biometric-protected refresh credentials.
 ///
-/// No PIN or password is ever hardcoded. When the user chooses to set an App PIN,
-/// a cryptographically random 16-byte salt is generated and the salted SHA-256 digest
-/// is saved into the iOS Keychain with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
-final class KeychainService: SecureCredentialStore, @unchecked Sendable {
+/// Security model:
+/// - Access tokens, refresh tokens, and user profiles are saved with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`
+///   and never written to `UserDefaults`.
+/// - When Face ID session unlock is enabled, the unlock refresh credential is stored separately with
+///   `SecAccessControlCreateWithFlags(..., .biometryCurrentSet)` so changes to Face ID enrollment automatically
+///   invalidate the stored biometric token and require password re-authentication.
+final class KeychainService: SecureCredentialStore, AuthSessionStoring, @unchecked Sendable {
 
     private let service: String
+    private let encoder = JSONEncoder()
+    private let decoder = JSONDecoder()
 
     init(service: String = AppConfiguration.Keychain.service) {
         self.service = service
     }
+
+    // MARK: - App PIN
 
     func hasAppPIN() -> Bool {
         (try? readData(account: AppConfiguration.Keychain.pinHashAccount)) != nil &&
@@ -80,6 +106,133 @@ final class KeychainService: SecureCredentialStore, @unchecked Sendable {
             return false
         }
         return pin.allSatisfy { $0.isNumber && $0.isASCII }
+    }
+
+    // MARK: - Session Credentials & Biometric Access Control
+
+    func saveSessionTokens(accessToken: String, refreshToken: String?, user: AuthUserProfile) throws {
+        guard let accessData = accessToken.data(using: .utf8) else {
+            throw KeychainError.encodingError
+        }
+        try storeData(accessData, account: AppConfiguration.Keychain.accessTokenAccount)
+
+        if let refreshToken, let refreshData = refreshToken.data(using: .utf8) {
+            try storeData(refreshData, account: AppConfiguration.Keychain.refreshTokenAccount)
+        } else {
+            try deleteData(account: AppConfiguration.Keychain.refreshTokenAccount)
+        }
+
+        let profileData = try encoder.encode(user)
+        try storeData(profileData, account: AppConfiguration.Keychain.userProfileAccount)
+    }
+
+    func readAccessToken() -> String? {
+        guard let data = try? readData(account: AppConfiguration.Keychain.accessTokenAccount) else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
+    }
+
+    func readRefreshToken() -> String? {
+        guard let data = try? readData(account: AppConfiguration.Keychain.refreshTokenAccount) else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
+    }
+
+    func readCachedUserProfile() -> AuthUserProfile? {
+        guard let data = try? readData(account: AppConfiguration.Keychain.userProfileAccount) else {
+            return nil
+        }
+        return try? decoder.decode(AuthUserProfile.self, from: data)
+    }
+
+    func saveBiometricProtectedRefreshToken(_ refreshToken: String) throws {
+        guard let tokenData = refreshToken.data(using: .utf8) else {
+            throw KeychainError.encodingError
+        }
+
+        var error: Unmanaged<CFError>?
+        guard let accessControl = SecAccessControlCreateWithFlags(
+            kCFAllocatorDefault,
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            .biometryCurrentSet,
+            &error
+        ) else {
+            throw KeychainError.accessControlCreationFailed
+        }
+
+        let account = AppConfiguration.Keychain.biometricRefreshTokenAccount
+        let baseQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(baseQuery as CFDictionary)
+
+        var attributes = baseQuery
+        attributes[kSecValueData as String] = tokenData
+        attributes[kSecAttrAccessControl as String] = accessControl
+
+        let status = SecItemAdd(attributes as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw KeychainError.unexpectedStatus(status)
+        }
+    }
+
+    func readBiometricProtectedRefreshToken(using context: LAContext?) throws -> String? {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: AppConfiguration.Keychain.biometricRefreshTokenAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        if let context {
+            query[kSecUseAuthenticationContext as String] = context
+        }
+
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+
+        if status == errSecItemNotFound {
+            throw KeychainError.biometricCredentialInvalidated
+        }
+        if status == errSecAuthFailed || status == errSecUserCanceled {
+            throw KeychainError.biometricCredentialInvalidated
+        }
+        guard status == errSecSuccess else {
+            throw KeychainError.unexpectedStatus(status)
+        }
+        guard let data = result as? Data, let token = String(data: data, encoding: .utf8) else {
+            throw KeychainError.encodingError
+        }
+        return token
+    }
+
+    func hasBiometricProtectedCredential() -> Bool {
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: AppConfiguration.Keychain.biometricRefreshTokenAccount,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationContext as String: context
+        ]
+        let status = SecItemCopyMatching(query as CFDictionary, nil)
+        return status == errSecSuccess || status == errSecInteractionNotAllowed
+    }
+
+    func clearBiometricProtectedCredential() throws {
+        try deleteData(account: AppConfiguration.Keychain.biometricRefreshTokenAccount)
+    }
+
+    func clearAllSessionCredentials() throws {
+        try deleteData(account: AppConfiguration.Keychain.accessTokenAccount)
+        try deleteData(account: AppConfiguration.Keychain.refreshTokenAccount)
+        try deleteData(account: AppConfiguration.Keychain.userProfileAccount)
+        try deleteData(account: AppConfiguration.Keychain.biometricRefreshTokenAccount)
     }
 
     // MARK: - Private Crypto & Keychain Helpers

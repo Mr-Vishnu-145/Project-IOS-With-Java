@@ -11,7 +11,9 @@ import com.dailymoodjournal.model.AppUser;
 import com.dailymoodjournal.model.Role;
 import com.dailymoodjournal.repository.AppUserRepository;
 import com.dailymoodjournal.repository.JournalEntryRepository;
+import com.dailymoodjournal.repository.PasswordResetTokenRepository;
 import com.dailymoodjournal.repository.ReflectionResponseRepository;
+import com.dailymoodjournal.repository.RefreshTokenRepository;
 import com.dailymoodjournal.security.AuthenticatedUser;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
@@ -33,17 +35,23 @@ public class AdminUserService {
     private final AppUserRepository userRepository;
     private final JournalEntryRepository journalRepository;
     private final ReflectionResponseRepository reflectionRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository resetTokenRepository;
     private final AuditLogService auditLogService;
 
     public AdminUserService(
             AppUserRepository userRepository,
             JournalEntryRepository journalRepository,
             ReflectionResponseRepository reflectionRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            PasswordResetTokenRepository resetTokenRepository,
             AuditLogService auditLogService
     ) {
         this.userRepository = userRepository;
         this.journalRepository = journalRepository;
         this.reflectionRepository = reflectionRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.resetTokenRepository = resetTokenRepository;
         this.auditLogService = auditLogService;
     }
 
@@ -99,14 +107,16 @@ public class AdminUserService {
             throw new ForbiddenException("Administrator accounts cannot be modified through standard user management.");
         }
 
+        Instant now = Instant.now();
         target.setStatus(request.status());
         String reason = request.reason() != null ? request.reason().trim() : null;
         if (request.status() == AccountStatus.ACTIVE) {
             target.setStatusReason(null);
         } else {
             target.setStatusReason((reason != null && !reason.isEmpty()) ? reason : "Suspended by administrator");
+            refreshTokenRepository.revokeAllActiveForUser(target.getId(), now);
         }
-        target.setUpdatedAt(Instant.now());
+        target.setUpdatedAt(now);
 
         AppUser saved = userRepository.save(target);
         String action = request.status() == AccountStatus.SUSPENDED ? "SUSPEND_USER" : "REACTIVATE_USER";
@@ -140,6 +150,9 @@ public class AdminUserService {
             throw new ForbiddenException("Administrator accounts cannot be deleted.");
         }
 
+        Instant now = Instant.now();
+        refreshTokenRepository.revokeAllActiveForUser(target.getId(), now);
+        resetTokenRepository.invalidateUnusedForUser(target.getId(), now);
         reflectionRepository.deleteByOwnerUserId(target.getId());
         journalRepository.deleteByOwnerUserId(target.getId());
         userRepository.delete(target);
@@ -155,4 +168,3 @@ public class AdminUserService {
         );
     }
 }
-

@@ -18,7 +18,11 @@ public record AuthRegisterRequest(
 
         @NotBlank(message = "Password is required.")
         @Size(min = 8, max = 100, message = "Password must be at least 8 characters.")
-        String password
-) {
-}
+        String password,
 
+        Boolean useHttpOnlyCookie
+) {
+    public AuthRegisterRequest(String email, String displayName, String password) {
+        this(email, displayName, password, Boolean.FALSE);
+    }
+}

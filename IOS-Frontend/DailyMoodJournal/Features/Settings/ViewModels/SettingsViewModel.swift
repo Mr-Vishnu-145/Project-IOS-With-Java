@@ -11,15 +11,18 @@ final class SettingsViewModel {
 
     private let repository: any JournalRepository
     let appLockManager: AppLockManager
+    let authSessionManager: AuthSessionManager?
     private var changeToken: NotificationToken?
 
     init(
         repository: any JournalRepository,
         appLockManager: AppLockManager,
+        authSessionManager: AuthSessionManager? = nil,
         notificationCenter: NotificationCenter = .default
     ) {
         self.repository = repository
         self.appLockManager = appLockManager
+        self.authSessionManager = authSessionManager
         self.changeToken = NotificationToken(
             notificationCenter: notificationCenter,
             name: AppConfiguration.journalDataDidChangeNotification
@@ -71,6 +74,39 @@ final class SettingsViewModel {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    func toggleFaceIDSessionUnlock(_ enabled: Bool) async {
+        guard let authSessionManager else { return }
+        errorMessage = nil
+        statusMessage = nil
+        do {
+            if enabled {
+                try await authSessionManager.enableFaceIDSessionUnlock()
+                statusMessage = "\(authSessionManager.biometricAvailability.displayName) session unlock enabled."
+            } else {
+                try authSessionManager.disableFaceIDSessionUnlock()
+                statusMessage = "\(authSessionManager.biometricAvailability.displayName) session unlock disabled."
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func lockJournalNow() {
+        if let authSessionManager, authSessionManager.isBiometricSessionEnabled {
+            authSessionManager.lockCurrentSessionForBiometricEntry()
+            return
+        }
+        if appLockManager.isAppLockEnabled {
+            appLockManager.lockApp()
+        } else {
+            errorMessage = "Enable App Lock or Face ID Session Unlock first."
+        }
+    }
+
+    func signOut() async {
+        await authSessionManager?.logout()
     }
 
     func clearTransientMessages() {

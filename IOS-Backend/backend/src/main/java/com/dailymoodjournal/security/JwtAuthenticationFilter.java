@@ -6,6 +6,7 @@ import com.dailymoodjournal.repository.AppUserRepository;
 import com.dailymoodjournal.repository.RevokedTokenRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -21,6 +22,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    public static final String ACCESS_COOKIE_NAME = "dmj_access_token";
+    public static final String REFRESH_COOKIE_NAME = "dmj_refresh_token";
+    public static final String AUTH_FROM_COOKIE_ATTR = "DMJ_AUTH_FROM_COOKIE";
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
@@ -44,10 +48,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.startsWith(BEARER_PREFIX)) {
-            String token = header.substring(BEARER_PREFIX.length()).trim();
-            Optional<JwtService.JwtClaims> maybeClaims = jwtService.parseAndValidate(token);
+        String token = null;
+        boolean fromCookie = false;
 
+        if (header != null && header.startsWith(BEARER_PREFIX)) {
+            token = header.substring(BEARER_PREFIX.length()).trim();
+        } else {
+            String cookieToken = extractCookieValue(request, ACCESS_COOKIE_NAME);
+            if (cookieToken != null && !cookieToken.isBlank()) {
+                token = cookieToken;
+                fromCookie = true;
+            }
+        }
+
+        if (token != null) {
+            Optional<JwtService.JwtClaims> maybeClaims = jwtService.parseAndValidate(token);
             if (maybeClaims.isPresent()) {
                 JwtService.JwtClaims claims = maybeClaims.get();
                 boolean notRevoked = !revokedTokenRepository.existsByTokenId(claims.tokenId());
@@ -71,6 +86,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
                     );
                     SecurityContextHolder.getContext().setAuthentication(auth);
+                    if (fromCookie) {
+                        request.setAttribute(AUTH_FROM_COOKIE_ATTR, Boolean.TRUE);
+                    }
                 } else {
                     SecurityContextHolder.clearContext();
                 }
@@ -81,5 +99,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         filterChain.doFilter(request, response);
     }
-}
 
+    public static String extractCookieValue(HttpServletRequest request, String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (name.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
+    }
+}

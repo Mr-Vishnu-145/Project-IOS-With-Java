@@ -1,27 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { clearSession, getStoredToken, getStoredUser } from '../services/api';
+import { clearLegacyStorage } from '../services/api';
 import { fetchCurrentUser, loginAdmin, logoutAdmin } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getStoredUser());
-  const [initializing, setInitializing] = useState(() => Boolean(getStoredToken()));
+  const [user, setUser] = useState(null);
+  const [initializing, setInitializing] = useState(true);
   const navigate = useNavigate();
 
   const verifySession = useCallback(async () => {
-    const token = getStoredToken();
-    if (!token) {
-      setUser(null);
-      setInitializing(false);
-      return;
-    }
     try {
       const verifiedUser = await fetchCurrentUser();
       setUser(verifiedUser);
     } catch (err) {
-      clearSession();
+      clearLegacyStorage();
       setUser(null);
       if (err?.code === 'NOT_ADMIN') {
         navigate('/access-denied', { replace: true });

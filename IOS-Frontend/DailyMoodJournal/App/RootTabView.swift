@@ -10,6 +10,7 @@ struct RootTabView: View {
     let repository: any JournalRepository
     let appLockManager: AppLockManager
     let reminderManager: ReminderManager
+    var authSessionManager: AuthSessionManager? = nil
 
     @State private var selectedTab: Tab = .dashboard
 
@@ -49,7 +50,8 @@ struct RootTabView: View {
             MoreHubView(
                 repository: repository,
                 appLockManager: appLockManager,
-                reminderManager: reminderManager
+                reminderManager: reminderManager,
+                authSessionManager: authSessionManager
             )
             .tabItem { Label("More", systemImage: "square.grid.2x2.fill") }
             .tag(Tab.more)

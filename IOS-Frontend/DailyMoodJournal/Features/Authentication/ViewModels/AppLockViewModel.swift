@@ -10,9 +10,11 @@ final class AppLockViewModel {
     var showPINEntry: Bool = false
 
     private let appLockManager: AppLockManager
+    let onSignOut: (() -> Void)?
 
-    init(appLockManager: AppLockManager) {
+    init(appLockManager: AppLockManager, onSignOut: (() -> Void)? = nil) {
         self.appLockManager = appLockManager
+        self.onSignOut = onSignOut
     }
 
     var biometricAvailability: BiometricAvailability {

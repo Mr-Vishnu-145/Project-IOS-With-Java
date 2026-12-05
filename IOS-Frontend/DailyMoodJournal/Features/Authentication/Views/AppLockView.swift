@@ -146,6 +146,15 @@ struct AppLockView: View {
                         .disabled(viewModel.isAuthenticating)
                         .accessibilityIdentifier("unlockDevicePasscodeButton")
                     }
+
+                    if let onSignOut = viewModel.onSignOut {
+                        Button("Sign Out & Use Password", role: .destructive) {
+                            onSignOut()
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .padding(.top, 6)
+                        .accessibilityIdentifier("appLockSignOutButton")
+                    }
                 }
                 .padding(.horizontal, 28)
 

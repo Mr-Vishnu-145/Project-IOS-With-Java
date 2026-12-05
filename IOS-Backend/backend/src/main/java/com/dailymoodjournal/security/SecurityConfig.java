@@ -30,18 +30,24 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private final AuthRateLimitFilter authRateLimitFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final CookieCsrfFilter cookieCsrfFilter;
     private final ObjectMapper objectMapper;
     private final boolean allowLegacyPublicEntries;
     private final String corsAllowedOrigins;
 
     public SecurityConfig(
+            AuthRateLimitFilter authRateLimitFilter,
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            CookieCsrfFilter cookieCsrfFilter,
             ObjectMapper objectMapper,
             @Value("${app.security.allow-legacy-public-entries:true}") boolean allowLegacyPublicEntries,
             @Value("${app.security.cors-allowed-origins:http://localhost:5174,http://127.0.0.1:5174,http://localhost:5173}") String corsAllowedOrigins
     ) {
+        this.authRateLimitFilter = authRateLimitFilter;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.cookieCsrfFilter = cookieCsrfFilter;
         this.objectMapper = objectMapper;
         this.allowLegacyPublicEntries = allowLegacyPublicEntries;
         this.corsAllowedOrigins = corsAllowedOrigins;
@@ -63,7 +69,15 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
-                    auth.requestMatchers("/api/auth/login", "/api/auth/register").permitAll();
+                    auth.requestMatchers(
+                            "/api/auth/login",
+                            "/api/auth/register",
+                            "/api/auth/signup",
+                            "/api/auth/refresh",
+                            "/api/auth/forgot-password",
+                            "/api/auth/reset-password",
+                            "/api/auth/csrf"
+                    ).permitAll();
                     auth.requestMatchers("/api/auth/logout", "/api/auth/me").authenticated();
                     auth.requestMatchers(HttpMethod.GET, "/api/content/**").permitAll();
 
@@ -82,7 +96,9 @@ public class SecurityConfig {
                     }
                     auth.anyRequest().authenticated();
                 })
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(cookieCsrfFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }
@@ -101,7 +117,7 @@ public class SecurityConfig {
                 .toList();
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-XSRF-TOKEN"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
@@ -126,4 +142,3 @@ public class SecurityConfig {
         objectMapper.writeValue(response.getOutputStream(), body);
     }
 }
-

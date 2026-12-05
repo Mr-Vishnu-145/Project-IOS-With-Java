@@ -18,6 +18,7 @@ enum APIError: LocalizedError {
 }
 
 private struct ServerErrorPayload: Decodable {
+    let message: String?
     let error: String?
 }
 
@@ -31,6 +32,8 @@ final class RemoteJournalRepository: JournalRepository {
     private let notificationCenter: NotificationCenter
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
+    private let accessTokenProvider: (@MainActor () -> String?)?
+    private let tokenRefreshHandler: (@MainActor () async throws -> String)?
 
     /// Formats and parses date-only fields (`yyyy-MM-dd`) using the user's local calendar timezone
     /// so streak, calendar, and memory dates never shift across midnight due to UTC offsets.
@@ -59,12 +62,16 @@ final class RemoteJournalRepository: JournalRepository {
         baseURL: URL = AppConfiguration.apiBaseURL,
         reflectionsBaseURL: URL = AppConfiguration.reflectionsBaseURL,
         session: URLSession = .shared,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        accessTokenProvider: (@MainActor () -> String?)? = nil,
+        tokenRefreshHandler: (@MainActor () async throws -> String)? = nil
     ) {
         self.baseURL = baseURL
         self.reflectionsBaseURL = reflectionsBaseURL
         self.session = session
         self.notificationCenter = notificationCenter
+        self.accessTokenProvider = accessTokenProvider
+        self.tokenRefreshHandler = tokenRefreshHandler
         self.encoder = JSONEncoder()
 
         let decoder = JSONDecoder()
@@ -364,7 +371,7 @@ final class RemoteJournalRepository: JournalRepository {
     // MARK: - HTTP Helpers
 
     private func perform<T: Decodable>(_ request: URLRequest, decode type: T.Type) async throws -> T {
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await executeWithAuth(request)
         try validateHTTPResponse(response, data: data)
         do {
             return try decoder.decode(type, from: data)
@@ -374,8 +381,32 @@ final class RemoteJournalRepository: JournalRepository {
     }
 
     private func performNoContent(_ request: URLRequest) async throws {
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await executeWithAuth(request)
         try validateHTTPResponse(response, data: data)
+    }
+
+    private func executeWithAuth(_ original: URLRequest) async throws -> (Data, URLResponse) {
+        var authorized = original
+        if let token = accessTokenProvider?(), !token.isEmpty {
+            authorized.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await session.data(for: authorized)
+
+        if let http = response as? HTTPURLResponse, http.statusCode == 401 {
+            if let refreshHandler = tokenRefreshHandler {
+                do {
+                    let newToken = try await refreshHandler()
+                    var retried = original
+                    retried.setValue("Bearer \(newToken)", forHTTPHeaderField: "Authorization")
+                    return try await session.data(for: retried)
+                } catch {
+                    notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
+                }
+            } else {
+                notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
+            }
+        }
+        return (data, response)
     }
 
     private func validateHTTPResponse(_ response: URLResponse, data: Data) throws {
@@ -384,7 +415,7 @@ final class RemoteJournalRepository: JournalRepository {
         }
         guard (200...299).contains(http.statusCode) else {
             if let parsed = try? decoder.decode(ServerErrorPayload.self, from: data),
-               let message = parsed.error {
+               let message = parsed.message ?? parsed.error {
                 throw APIError.serverError(message)
             }
             throw APIError.serverError("Server returned status \(http.statusCode).")

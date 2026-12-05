@@ -1,37 +1,61 @@
-import api, { clearSession, getStoredToken, storeSession } from './api';
+import api, { clearLegacyStorage } from './api';
 
 export async function loginAdmin(email, password) {
-  const { data } = await api.post('/auth/login', { email, password });
+  clearLegacyStorage();
+  const { data } = await api.post('/auth/login', {
+    email,
+    password,
+    useHttpOnlyCookie: true,
+  });
   if (data?.user?.role !== 'ADMIN') {
-    clearSession();
+    await logoutAdmin();
     const deniedError = new Error('Access denied: Administrator privileges are required to sign in here.');
     deniedError.code = 'NOT_ADMIN';
     throw deniedError;
   }
-  storeSession(data.accessToken, data.user);
   return data;
 }
 
 export async function fetchCurrentUser() {
-  const token = getStoredToken();
-  if (!token) return null;
-  const { data } = await api.get('/auth/me');
-  if (data?.role !== 'ADMIN') {
-    clearSession();
-    const deniedError = new Error('Administrator privileges are required.');
-    deniedError.code = 'NOT_ADMIN';
-    throw deniedError;
+  try {
+    const { data } = await api.get('/auth/me', { skipExpiredEvent: true });
+    if (data?.role !== 'ADMIN') {
+      await logoutAdmin();
+      const deniedError = new Error('Administrator privileges are required.');
+      deniedError.code = 'NOT_ADMIN';
+      throw deniedError;
+    }
+    return data;
+  } catch (err) {
+    if (err?.response?.status === 401) {
+      // Try one silent HttpOnly refresh before giving up
+      try {
+        await api.post('/auth/refresh', {}, { skipExpiredEvent: true });
+        const { data } = await api.get('/auth/me', { skipExpiredEvent: true });
+        if (data?.role !== 'ADMIN') {
+          await logoutAdmin();
+          const deniedError = new Error('Administrator privileges are required.');
+          deniedError.code = 'NOT_ADMIN';
+          throw deniedError;
+        }
+        return data;
+      } catch (innerErr) {
+        if (innerErr?.code === 'NOT_ADMIN') {
+          throw innerErr;
+        }
+        return null;
+      }
+    }
+    throw err;
   }
-  storeSession(token, data);
-  return data;
 }
 
 export async function logoutAdmin() {
   try {
-    if (getStoredToken()) {
-      await api.post('/auth/logout');
-    }
+    await api.post('/auth/logout', {}, { skipExpiredEvent: true });
+  } catch {
+    // Ignore errors when clearing already-expired server cookies
   } finally {
-    clearSession();
+    clearLegacyStorage();
   }
 }
