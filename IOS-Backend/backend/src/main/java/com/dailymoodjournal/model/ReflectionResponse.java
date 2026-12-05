@@ -38,6 +38,9 @@ public class ReflectionResponse {
     @Column(name = "linked_entry_id", length = 36)
     private String linkedEntryId;
 
+    @Column(name = "owner_user_id", length = 36)
+    private String ownerUserId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -137,5 +140,13 @@ public class ReflectionResponse {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getOwnerUserId() {
+        return ownerUserId;
+    }
+
+    public void setOwnerUserId(String ownerUserId) {
+        this.ownerUserId = ownerUserId;
     }
 }

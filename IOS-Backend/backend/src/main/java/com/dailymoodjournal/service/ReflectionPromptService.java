@@ -131,6 +131,7 @@ public class ReflectionPromptService {
         );
         entry.setPromptCategory(reflection.getPromptCategory());
         entry.setPromptQuestion(reflection.getPromptQuestion());
+        entry.setOwnerUserId(reflection.getOwnerUserId());
         JournalEntry saved = journalRepository.save(entry);
 
         reflection.setLinkedEntryId(saved.getId());

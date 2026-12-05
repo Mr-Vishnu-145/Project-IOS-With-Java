@@ -90,6 +90,12 @@ public class JournalService {
             if (endDate != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("journalDate"), endDate));
             }
+            String ownerId = resolveCurrentOwnerIdOrNull();
+            if (ownerId != null) {
+                predicates.add(cb.equal(root.get("ownerUserId"), ownerId));
+            } else {
+                predicates.add(cb.isNull(root.get("ownerUserId")));
+            }
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };
@@ -102,8 +108,7 @@ public class JournalService {
 
     @Transactional(readOnly = true)
     public JournalEntryResponse findById(String id) {
-        JournalEntry entry = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        JournalEntry entry = findOwnedEntryOrThrow(id);
         return JournalEntryResponse.fromEntity(entry);
     }
 
@@ -113,7 +118,7 @@ public class JournalService {
         LocalDate weekStart = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
         LocalDate weekEnd = weekStart.plusDays(6);
 
-        List<JournalEntry> allEntries = repository.findAll(resolveSort("newestFirst"));
+        List<JournalEntry> allEntries = findAllOwnedEntries(resolveSort("newestFirst"));
 
         long thisWeek = 0;
         long published = 0;
@@ -168,7 +173,7 @@ public class JournalService {
         LocalDate monthStart = ref.withDayOfMonth(1);
         LocalDate monthEnd = ref.withDayOfMonth(ref.lengthOfMonth());
 
-        TreeSet<LocalDate> activeDates = repository.findAll().stream()
+        TreeSet<LocalDate> activeDates = findAllOwnedEntries(Sort.unsorted()).stream()
                 .map(JournalEntry::getJournalDate)
                 .collect(Collectors.toCollection(TreeSet::new));
 
@@ -225,7 +230,7 @@ public class JournalService {
                 && ref.getMonth() == Month.FEBRUARY
                 && ref.getDayOfMonth() == 28;
 
-        List<JournalEntry> allNewestFirst = repository.findAll(resolveSort("newestFirst"));
+        List<JournalEntry> allNewestFirst = findAllOwnedEntries(resolveSort("newestFirst"));
 
         List<JournalEntryResponse> onThisDay = allNewestFirst.stream()
                 .filter(e -> {
@@ -274,14 +279,14 @@ public class JournalService {
         entry.setPromptCategory(request.promptCategory());
         entry.setPromptQuestion(trimToNull(request.promptQuestion()));
         entry.setEmotionTags(serializeTags(request.tags()));
+        entry.setOwnerUserId(resolveCurrentOwnerIdOrNull());
         return JournalEntryResponse.fromEntity(repository.save(entry));
     }
 
     @Transactional
     public JournalEntryResponse updateEntry(String id, JournalEntryRequest request) {
         validateBusinessRules(request);
-        JournalEntry entry = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        JournalEntry entry = findOwnedEntryOrThrow(id);
 
         entry.setTitle(request.title().trim());
         entry.setNotes(request.notes().trim());
@@ -309,8 +314,7 @@ public class JournalService {
 
     @Transactional
     public JournalEntryResponse setFavorite(String id, boolean favorite) {
-        JournalEntry entry = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        JournalEntry entry = findOwnedEntryOrThrow(id);
         if (entry.isFavorite() != favorite) {
             entry.setFavorite(favorite);
             entry.setUpdatedAt(Instant.now());
@@ -321,8 +325,7 @@ public class JournalService {
 
     @Transactional
     public JournalEntryResponse setPinned(String id, boolean pinned) {
-        JournalEntry entry = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        JournalEntry entry = findOwnedEntryOrThrow(id);
         if (entry.isPinned() != pinned) {
             entry.setPinned(pinned);
             entry.setUpdatedAt(Instant.now());
@@ -333,8 +336,7 @@ public class JournalService {
 
     @Transactional
     public JournalEntryResponse updateStatus(String id, EntryStatus status) {
-        JournalEntry entry = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        JournalEntry entry = findOwnedEntryOrThrow(id);
         if (entry.getStatus() != status) {
             entry.setStatus(status);
             entry.setUpdatedAt(Instant.now());
@@ -345,14 +347,18 @@ public class JournalService {
 
     @Transactional
     public void deleteEntry(String id) {
-        JournalEntry entry = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("The selected journal entry could not be found."));
+        JournalEntry entry = findOwnedEntryOrThrow(id);
         repository.delete(entry);
     }
 
     @Transactional
     public void deleteAllEntries() {
-        repository.deleteAll();
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        if (ownerId != null) {
+            repository.deleteByOwnerUserId(ownerId);
+        } else {
+            repository.deleteAll(findAllOwnedEntries(Sort.unsorted()));
+        }
     }
 
     private void validateBusinessRules(JournalEntryRequest request) {
@@ -410,5 +416,34 @@ public class JournalService {
             case "recentlyUpdated" -> Sort.by(Sort.Order.desc("updatedAt"));
             default -> Sort.by(Sort.Order.desc("journalDate"), Sort.Order.desc("createdAt"));
         };
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.dailymoodjournal.security.CurrentUserProvider currentUserProvider;
+
+    private String resolveCurrentOwnerIdOrNull() {
+        if (currentUserProvider == null) {
+            return null;
+        }
+        return currentUserProvider.getCurrentUser()
+                .map(com.dailymoodjournal.security.AuthenticatedUser::userId)
+                .orElse(null);
+    }
+
+    private JournalEntry findOwnedEntryOrThrow(String id) {
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        java.util.Optional<JournalEntry> match = ownerId != null
+                ? repository.findByIdAndOwnerUserId(id, ownerId)
+                : repository.findByIdAndOwnerUserIdIsNull(id);
+        return match.orElseThrow(
+                () -> new ResourceNotFoundException("The selected journal entry could not be found."));
+    }
+
+    private List<JournalEntry> findAllOwnedEntries(Sort sort) {
+        String ownerId = resolveCurrentOwnerIdOrNull();
+        Specification<JournalEntry> ownerSpec = (root, cq, cb) -> ownerId != null
+                ? cb.equal(root.get("ownerUserId"), ownerId)
+                : cb.isNull(root.get("ownerUserId"));
+        return repository.findAll(ownerSpec, sort);
     }
 }

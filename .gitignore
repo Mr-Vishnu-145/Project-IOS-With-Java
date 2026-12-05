@@ -16,3 +16,7 @@ target/
 # Xcode / macOS
 DerivedData/
 *.xcuserstate
+
+# Admin Panel / Node build output
+node_modules/
+dist/

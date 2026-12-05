@@ -18,6 +18,9 @@ public class JournalEntry {
     @Column(name = "id", length = 36, nullable = false, updatable = false)
     private String id;
 
+    @Column(name = "owner_user_id", length = 36)
+    private String ownerUserId;
+
     @Column(name = "title", length = 120, nullable = false)
     private String title;
 
@@ -196,5 +199,13 @@ public class JournalEntry {
 
     public void setEmotionTags(String emotionTags) {
         this.emotionTags = emotionTags;
+    }
+
+    public String getOwnerUserId() {
+        return ownerUserId;
+    }
+
+    public void setOwnerUserId(String ownerUserId) {
+        this.ownerUserId = ownerUserId;
     }
 }
