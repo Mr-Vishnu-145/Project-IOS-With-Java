@@ -1,4 +1,4 @@
--- Turso / libSQL (SQLite) Schema for Daily Mood & Journal Reflection Log
+-- PostgreSQL Schema for Daily Mood & Journal Reflection Log (Neon / neondb)
 CREATE TABLE IF NOT EXISTS journal_entries (
     id VARCHAR(36) NOT NULL PRIMARY KEY,
     title VARCHAR(120) NOT NULL,
@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS journal_entries (
     mood VARCHAR(32) NOT NULL,
     category VARCHAR(40) NOT NULL,
     journal_date DATE NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
     status VARCHAR(20) NOT NULL,
     is_pinned BOOLEAN NOT NULL DEFAULT FALSE
 );

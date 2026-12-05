@@ -139,7 +139,7 @@ struct SettingsView: View {
             }
             .disabled(viewModel.statistics.totalEntries == 0)
         } header: {
-            Text("Journal Data (Java + Turso)")
+            Text("Journal Data (Java + PostgreSQL)")
         }
     }
 

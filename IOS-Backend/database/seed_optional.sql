@@ -1,40 +1,40 @@
--- Optional sample seed rows for testing in Turso / libSQL
+-- Optional sample seed rows for testing in PostgreSQL (Neon / neondb)
 INSERT INTO journal_entries (
     id, title, notes, mood, category, journal_date, created_at, updated_at, status, is_pinned
 ) VALUES
 (
-    lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))),
+    gen_random_uuid()::text,
     'Morning Walk & Clear Mind',
     'Took a slow 25-minute walk before breakfast. Focusing on steady breathing helped set a calm tone for the day.',
     'CALM',
     'HEALTH_AND_WELLNESS',
-    date('now'),
-    datetime('now'),
-    datetime('now'),
+    CURRENT_DATE,
+    NOW(),
+    NOW(),
     'PUBLISHED',
-    1
+    TRUE
 ),
 (
-    lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))),
+    gen_random_uuid()::text,
     'Backend Architecture Study',
-    'Set up Spring Boot REST endpoints connected to Turso (libSQL) using Spring Data JPA.',
+    'Set up Spring Boot REST endpoints connected to PostgreSQL using Spring Data JPA.',
     'GRATEFUL',
     'STUDIES',
-    date('now', '-1 day'),
-    datetime('now'),
-    datetime('now'),
+    CURRENT_DATE - INTERVAL '1 day',
+    NOW(),
+    NOW(),
     'PUBLISHED',
-    0
+    FALSE
 ),
 (
-    lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))),
+    gen_random_uuid()::text,
     'Weekend Family Plans',
     'Need to finalize dinner plans with family.',
     'HAPPY',
     'FAMILY',
-    date('now', '-2 days'),
-    datetime('now'),
-    datetime('now'),
+    CURRENT_DATE - INTERVAL '2 days',
+    NOW(),
+    NOW(),
     'DRAFT',
-    0
+    FALSE
 );

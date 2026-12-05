@@ -1,19 +1,19 @@
-# Daily Mood & Journal Reflection Log — Java + Turso Edition
+# Daily Mood & Journal Reflection Log — Java + PostgreSQL Edition
 
 A complete full-stack version of **Daily Mood & Journal Reflection Log** featuring:
 
-1. **Java 21 + Spring Boot + Turso (libSQL) Backend (`backend/`)**: REST API with validation, JPA persistence in Turso, combined search/filtering, sorting, and live dashboard statistics.
-2. **Interactive Web Frontend (`backend/src/main/resources/static/index.html`)**: Same iPhone-styled UI (Dashboard, Journal List, Detail, Create/Edit Editor, Search & Filters, Settings & App Lock) connected live to the Java + Turso REST API.
-3. **Native SwiftUI iOS Frontend (`../IOS-Frontend/`)**: Same Swift/SwiftUI/MVVM iPhone app wired to the Java REST API via `URLSession` (`RemoteJournalRepository`).
-4. **Turso / libSQL Database Scripts (`database/`)**: Ready-to-run SQL schema for Turso.
+1. **Java 21 + Spring Boot + PostgreSQL Backend (`backend/`)**: REST API with validation, JPA persistence in PostgreSQL (Neon), combined search/filtering, sorting, and live dashboard statistics.
+2. **Interactive Web Frontend (`backend/src/main/resources/static/index.html`)**: Same iPhone-styled UI (Dashboard, Journal List, Detail, Create/Edit Editor, Search & Filters, Settings & App Lock) connected live to the Java + PostgreSQL REST API at `http://localhost:8080`.
+3. **Native SwiftUI iOS Frontend (`ios-app/`)**: Same Swift/SwiftUI/MVVM iPhone app wired to the Java + PostgreSQL REST API via `URLSession` (`RemoteJournalRepository`).
+4. **PostgreSQL Database Scripts (`database/`)**: Ready-to-run SQL schema for PostgreSQL / Neon.
 
 ---
 
 ## Quick Start (Windows / macOS)
 
-### 1. Configure Turso (libSQL)
-Copy [`.env.example`](../.env.example) to `.env` in the repository root and set `SPRING_DATASOURCE_URL` (`jdbc:dbeaver:libsql:https://<your-db>.turso.io`) and `SPRING_DATASOURCE_PASSWORD` (your Turso auth token).
-The backend initializes the `journal_entries` table automatically on startup via `backend/src/main/resources/schema.sql`.
+### 1. Configure PostgreSQL (Neon)
+Copy [`.env.example`](../.env.example) to `.env` in the repository root and set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`.
+The backend reads these settings via `backend/src/main/resources/application.properties` (and `spring.config.import`), and automatically creates/updates the `journal_entries` table using `spring.jpa.hibernate.ddl-auto=update` (or you can manually run [`database/schema.sql`](database/schema.sql)).
 
 ### 2. Run the Java Backend & Web UI
 ```powershell
