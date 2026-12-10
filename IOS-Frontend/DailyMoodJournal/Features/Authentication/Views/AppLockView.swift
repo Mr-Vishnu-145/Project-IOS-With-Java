@@ -166,13 +166,13 @@ struct AppLockView: View {
                     .padding(.bottom, 16)
             }
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    isPINFocused = false
-                }
-            }
-        }
+//        .toolbar {
+//            ToolbarItemGroup(placement: .keyboard) {
+//                Spacer()
+//                Button("Done") {
+//                    isPINFocused = false
+//                }
+//            }
+//        }
     }
 }

@@ -54,12 +54,12 @@ struct PasscodeSetupSheet: View {
                     }
                     .disabled(pin.isEmpty || confirmPIN.isEmpty)
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") {
-                        isFieldFocused = false
-                    }
-                }
+//                ToolbarItemGroup(placement: .keyboard) {
+//                    Spacer()
+//                    Button("Done") {
+//                        isFieldFocused = false
+//                    }
+//                }
             }
         }
     }
