@@ -141,6 +141,8 @@ class Phase1IntegrationTest {
         assertEquals("${APP_TRUST_PROXY_HEADERS:false}", mainProps.getProperty("app.security.rate-limit.trust-proxy-headers"));
         assertEquals("${FIREBASE_SERVICE_ACCOUNT_FILE:}", mainProps.getProperty("app.firebase.service-account-file"));
         assertEquals("${JPA_DDL_AUTO:update}", mainProps.getProperty("spring.jpa.hibernate.ddl-auto"));
+        assertEquals("${APP_MAIL_FROM:${SMTP_USERNAME:}}", mainProps.getProperty("app.mail.from"));
+        assertEquals("${SMTP_STARTTLS_REQUIRED:true}", mainProps.getProperty("spring.mail.properties.mail.smtp.starttls.required"));
         assertNull(mainProps.getProperty("spring.jpa.properties.hibernate.dialect"));
     }
 
