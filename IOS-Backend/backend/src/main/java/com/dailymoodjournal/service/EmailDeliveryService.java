@@ -12,4 +12,11 @@ public interface EmailDeliveryService {
             String resetToken,
             Instant expiresAt
     );
+
+    void sendOtpEmail(
+            String recipientEmail,
+            OtpEmailTemplate.OtpWorkflow workflow,
+            String otpCode,
+            long expiryMinutes
+    );
 }

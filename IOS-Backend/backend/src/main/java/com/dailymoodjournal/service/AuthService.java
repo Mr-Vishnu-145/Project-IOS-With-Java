@@ -484,8 +484,8 @@ public class AuthService {
     public GenericMessageResponse forgotPassword(ForgotPasswordRequest request) {
         if (!emailDeliveryService.isConfigured()) {
             throw new ServiceUnavailableException(
-                    "Password recovery email delivery is not configured on this server. " +
-                    "Set SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, and APP_MAIL_FROM."
+                    "Verification email delivery is not configured on this server. " +
+                    "Set RESEND_API_KEY and APP_MAIL_FROM."
             );
         }
 
