@@ -19,6 +19,9 @@ enum AppConfiguration {
         apiBaseURL.deletingLastPathComponent().appendingPathComponent("auth")
     }
 
+    /// Relative path under `authBaseURL` for Firebase ID token exchange once implemented on the backend (e.g. `"firebase"`).
+    static let firebaseAuthEndpointPath: String? = nil
+
     /// Base URL for published Calm Corner & Prompt content feeds.
     static var publicContentBaseURL: URL {
         apiBaseURL.deletingLastPathComponent().appendingPathComponent("content")

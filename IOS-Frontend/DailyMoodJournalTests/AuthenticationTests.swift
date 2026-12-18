@@ -7,6 +7,7 @@ import XCTest
 private final class MockAuthService: AuthServicing, @unchecked Sendable {
     var signupResult: Result<AuthSessionResponse, Error>?
     var loginResult: Result<AuthSessionResponse, Error>?
+    var firebaseLoginResult: Result<AuthSessionResponse, Error>?
     var refreshResult: Result<AuthSessionResponse, Error>?
     var profileResult: Result<AuthUserProfile, Error>?
     var forgotPasswordResult: Result<String, Error> = .success("If an account exists, reset instructions have been sent.")
@@ -17,6 +18,7 @@ private final class MockAuthService: AuthServicing, @unchecked Sendable {
     var yieldDuringRefresh: Bool = false
     private(set) var lastLogoutAccessToken: String?
     private(set) var lastLogoutRefreshToken: String?
+    private(set) var lastFirebaseIDToken: String?
 
     func signup(displayName: String, email: String, password: String) async throws -> AuthSessionResponse {
         if let signupResult { return try signupResult.get() }
@@ -26,6 +28,12 @@ private final class MockAuthService: AuthServicing, @unchecked Sendable {
     func login(email: String, password: String) async throws -> AuthSessionResponse {
         if let loginResult { return try loginResult.get() }
         throw AuthError.invalidCredentials("Invalid email or password.")
+    }
+
+    func loginWithFirebase(idToken: String) async throws -> AuthSessionResponse {
+        lastFirebaseIDToken = idToken
+        if let firebaseLoginResult { return try firebaseLoginResult.get() }
+        throw AuthError.serviceUnavailable("Google Sign-In backend verification endpoint is not configured.")
     }
 
     func refresh(refreshToken: String) async throws -> AuthSessionResponse {
@@ -117,6 +125,19 @@ private final class MockBiometricAuthenticator: BiometricAuthenticating, @unchec
     }
 }
 
+private final class MockGoogleFirebaseProvider: GoogleFirebaseAuthenticating, @unchecked Sendable {
+    var tokenResult: Result<String, Error> = .success("mock-firebase-id-token")
+    private(set) var signOutCalledCount = 0
+
+    func signInAndFetchFirebaseIDToken() async throws -> String {
+        try tokenResult.get()
+    }
+
+    func signOut() {
+        signOutCalledCount += 1
+    }
+}
+
 // MARK: - Auth & Face ID Tests
 
 @MainActor
@@ -154,6 +175,7 @@ final class AuthenticationTests: XCTestCase {
         let bio = MockBiometricAuthenticator()
         let manager = AuthSessionManager(
             authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
             sessionStore: store,
             biometricService: bio,
             userDefaults: testDefaults
@@ -193,6 +215,7 @@ final class AuthenticationTests: XCTestCase {
         let bio = MockBiometricAuthenticator()
         let manager = AuthSessionManager(
             authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
             sessionStore: store,
             biometricService: bio,
             userDefaults: testDefaults
@@ -235,6 +258,7 @@ final class AuthenticationTests: XCTestCase {
         let bio = MockBiometricAuthenticator()
         let manager = AuthSessionManager(
             authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
             sessionStore: store,
             biometricService: bio,
             userDefaults: testDefaults
@@ -298,6 +322,7 @@ final class AuthenticationTests: XCTestCase {
         let bio = MockBiometricAuthenticator()
         let manager = AuthSessionManager(
             authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
             sessionStore: store,
             biometricService: bio,
             userDefaults: testDefaults
@@ -338,6 +363,7 @@ final class AuthenticationTests: XCTestCase {
         bio.availability = .unavailable(reason: "Face ID is not enrolled.")
         let manager = AuthSessionManager(
             authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
             sessionStore: store,
             biometricService: bio,
             userDefaults: testDefaults
@@ -369,6 +395,7 @@ final class AuthenticationTests: XCTestCase {
         let bio = MockBiometricAuthenticator()
         let manager = AuthSessionManager(
             authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
             sessionStore: store,
             biometricService: bio,
             userDefaults: testDefaults
@@ -393,5 +420,78 @@ final class AuthenticationTests: XCTestCase {
         XCTAssertEqual(t2, "fresh-jwt")
         XCTAssertEqual(authService.refreshCalledCount, 1)
         XCTAssertEqual(store.readRefreshToken(), "ref-next")
+    }
+
+    func testGoogleSignInExchangesFirebaseTokenStoresKeychainTokensAndCleansUpOnLogout() async {
+        let authService = MockAuthService()
+        let googleProvider = MockGoogleFirebaseProvider()
+        let store = InMemoryAuthSessionStore()
+        let bio = MockBiometricAuthenticator()
+        let manager = AuthSessionManager(
+            authService: authService,
+            googleFirebaseProvider: googleProvider,
+            sessionStore: store,
+            biometricService: bio,
+            userDefaults: testDefaults
+        )
+
+        let user = sampleUser(id: "google-user-1", email: "alex.google@dailymood.app")
+        googleProvider.tokenResult = .success("firebase-id-token-123")
+        authService.firebaseLoginResult = .success(AuthSessionResponse(
+            accessToken: "app-jwt-google",
+            tokenType: "Bearer",
+            expiresAt: Date().addingTimeInterval(3600),
+            user: user,
+            refreshToken: "app-refresh-google",
+            refreshExpiresAt: Date().addingTimeInterval(86400)
+        ))
+
+        let loginVM = LoginViewModel(authSessionManager: manager)
+        let ok = await loginVM.signInWithGoogle()
+
+        XCTAssertTrue(ok)
+        XCTAssertNil(loginVM.serverErrorMessage)
+        XCTAssertEqual(authService.lastFirebaseIDToken, "firebase-id-token-123")
+        XCTAssertEqual(manager.authState, .authenticated(user: user))
+        XCTAssertEqual(store.readAccessToken(), "app-jwt-google")
+        XCTAssertEqual(store.readRefreshToken(), "app-refresh-google")
+
+        await manager.logout()
+        XCTAssertEqual(googleProvider.signOutCalledCount, 1)
+        XCTAssertNil(store.readAccessToken())
+        XCTAssertEqual(manager.authState, .unauthenticated)
+    }
+
+    func testGoogleSignInHandlesCancellationAndMissingBackendEndpoint() async {
+        let authService = MockAuthService()
+        let googleProvider = MockGoogleFirebaseProvider()
+        let store = InMemoryAuthSessionStore()
+        let bio = MockBiometricAuthenticator()
+        let manager = AuthSessionManager(
+            authService: authService,
+            googleFirebaseProvider: googleProvider,
+            sessionStore: store,
+            biometricService: bio,
+            userDefaults: testDefaults
+        )
+
+        // Cancelled flow surfaces error and leaves session unauthenticated
+        googleProvider.tokenResult = .failure(AuthError.validation("Google sign-in was cancelled."))
+        let loginVM = LoginViewModel(authSessionManager: manager)
+        let cancelledOk = await loginVM.signInWithGoogle()
+        XCTAssertFalse(cancelledOk)
+        XCTAssertEqual(loginVM.serverErrorMessage, "Google sign-in was cancelled.")
+        XCTAssertEqual(manager.authState, .unauthenticated)
+
+        // Missing backend exchange endpoint signs out temporary Google/Firebase session
+        googleProvider.tokenResult = .success("firebase-id-token-xyz")
+        authService.firebaseLoginResult = .failure(
+            AuthError.serviceUnavailable("Google Sign-In backend verification is not configured.")
+        )
+        let exchangeFailedOk = await loginVM.signInWithGoogle()
+        XCTAssertFalse(exchangeFailedOk)
+        XCTAssertEqual(googleProvider.signOutCalledCount, 1)
+        XCTAssertNil(store.readAccessToken())
+        XCTAssertEqual(manager.authState, .unauthenticated)
     }
 }

@@ -48,10 +48,15 @@ public class SchemaCompatibilityConfig {
         return () -> {
             try (Connection connection = dataSource.getConnection()) {
                 DatabaseMetaData meta = connection.getMetaData();
+                String productName = meta.getDatabaseProductName() != null
+                        ? meta.getDatabaseProductName().toLowerCase()
+                        : "";
+                boolean isH2 = productName.contains("h2");
                 boolean hasJournalTable = tableExists(meta, "journal_entries");
                 boolean hasReflectionTable = tableExists(meta, "reflection_responses");
+                boolean hasUsersTable = tableExists(meta, "app_users");
 
-                if (!hasJournalTable && !hasReflectionTable) {
+                if (!hasJournalTable && !hasReflectionTable && !hasUsersTable) {
                     return;
                 }
 
@@ -70,6 +75,22 @@ public class SchemaCompatibilityConfig {
                     if (hasReflectionTable) {
                         executeDdl(stmt, "ALTER TABLE reflection_responses ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(36)");
                         executeDdl(stmt, "CREATE INDEX IF NOT EXISTS idx_reflection_owner_user ON reflection_responses (owner_user_id)");
+                    }
+
+                    if (hasUsersTable) {
+                        executeDdl(stmt, "ALTER TABLE app_users ADD COLUMN IF NOT EXISTS firebase_uid VARCHAR(128)");
+                        executeDdl(stmt, "ALTER TABLE app_users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE");
+                        executeDdl(stmt, "ALTER TABLE app_users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(32)");
+                        executeDdl(stmt, "ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_image_url VARCHAR(512)");
+                        executeDdl(stmt, "CREATE UNIQUE INDEX IF NOT EXISTS uk_app_users_firebase_uid ON app_users (firebase_uid)");
+                        executeDdl(stmt, "CREATE INDEX IF NOT EXISTS idx_app_users_phone_number ON app_users (phone_number)");
+                        if (isH2) {
+                            executeDdl(stmt, "ALTER TABLE app_users ALTER COLUMN email SET NULL");
+                            executeDdl(stmt, "ALTER TABLE app_users ALTER COLUMN password_hash SET NULL");
+                        } else {
+                            executeDdl(stmt, "ALTER TABLE app_users ALTER COLUMN email DROP NOT NULL");
+                            executeDdl(stmt, "ALTER TABLE app_users ALTER COLUMN password_hash DROP NOT NULL");
+                        }
                     }
                 }
 

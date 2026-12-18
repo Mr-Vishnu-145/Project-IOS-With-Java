@@ -3,11 +3,17 @@ package com.dailymoodjournal.controller;
 import com.dailymoodjournal.dto.AuthLoginRequest;
 import com.dailymoodjournal.dto.AuthRegisterRequest;
 import com.dailymoodjournal.dto.AuthResponse;
+import com.dailymoodjournal.dto.FirebaseAuthRequest;
 import com.dailymoodjournal.dto.ForgotPasswordRequest;
 import com.dailymoodjournal.dto.GenericMessageResponse;
+import com.dailymoodjournal.dto.LinkProviderRequest;
+import com.dailymoodjournal.dto.PasskeyRegistrationRequest;
 import com.dailymoodjournal.dto.RefreshTokenRequest;
 import com.dailymoodjournal.dto.ResetPasswordRequest;
+import com.dailymoodjournal.dto.UserAuthProviderDto;
+import com.dailymoodjournal.dto.UserPasskeyDto;
 import com.dailymoodjournal.dto.UserProfileResponse;
+import com.dailymoodjournal.model.AuthProviderType;
 import com.dailymoodjournal.security.CookieCsrfFilter;
 import com.dailymoodjournal.security.CurrentUserProvider;
 import com.dailymoodjournal.security.JwtAuthenticationFilter;
@@ -18,12 +24,15 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -83,6 +92,20 @@ public class AuthController {
         return fullResponse;
     }
 
+    @PostMapping("/firebase")
+    public AuthResponse loginWithFirebase(
+            @Valid @RequestBody FirebaseAuthRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        AuthResponse fullResponse = authService.loginWithFirebase(request);
+        if (Boolean.TRUE.equals(request.useHttpOnlyCookie())) {
+            attachAuthCookies(httpRequest, httpResponse, fullResponse);
+            return stripTokensForCookieSession(fullResponse);
+        }
+        return fullResponse;
+    }
+
     @PostMapping("/refresh")
     public AuthResponse refresh(
             @RequestBody(required = false) RefreshTokenRequest request,
@@ -133,6 +156,38 @@ public class AuthController {
     @GetMapping("/me")
     public UserProfileResponse me() {
         return authService.getProfile(currentUserProvider.requireCurrentUser());
+    }
+
+    @GetMapping("/providers")
+    public List<UserAuthProviderDto> listProviders() {
+        return authService.listProviders(currentUserProvider.requireCurrentUser());
+    }
+
+    @PostMapping("/providers/link")
+    public List<UserAuthProviderDto> linkProvider(@Valid @RequestBody LinkProviderRequest request) {
+        return authService.linkProvider(currentUserProvider.requireCurrentUser(), request);
+    }
+
+    @DeleteMapping("/providers/{provider}")
+    public List<UserAuthProviderDto> unlinkProvider(@PathVariable AuthProviderType provider) {
+        return authService.unlinkProvider(currentUserProvider.requireCurrentUser(), provider);
+    }
+
+    @GetMapping("/passkeys")
+    public List<UserPasskeyDto> listPasskeys() {
+        return authService.listPasskeys(currentUserProvider.requireCurrentUser());
+    }
+
+    @PostMapping("/passkeys")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserPasskeyDto registerPasskey(@Valid @RequestBody PasskeyRegistrationRequest request) {
+        return authService.registerPasskey(currentUserProvider.requireCurrentUser(), request);
+    }
+
+    @DeleteMapping("/passkeys/{passkeyId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePasskey(@PathVariable String passkeyId) {
+        authService.deletePasskey(currentUserProvider.requireCurrentUser(), passkeyId);
     }
 
     @GetMapping("/csrf")

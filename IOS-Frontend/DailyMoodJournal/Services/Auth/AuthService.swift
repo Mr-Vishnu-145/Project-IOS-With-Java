@@ -45,6 +45,7 @@ private struct AuthServerErrorBody: Decodable {
 protocol AuthServicing: Sendable {
     func signup(displayName: String, email: String, password: String) async throws -> AuthSessionResponse
     func login(email: String, password: String) async throws -> AuthSessionResponse
+    func loginWithFirebase(idToken: String) async throws -> AuthSessionResponse
     func refresh(refreshToken: String) async throws -> AuthSessionResponse
     func logout(accessToken: String?, refreshToken: String?) async
     func fetchCurrentProfile(accessToken: String) async throws -> AuthUserProfile
@@ -106,6 +107,17 @@ final class RemoteAuthService: AuthServicing, @unchecked Sendable {
             "password": password
         ]
         return try await postJSON(path: "login", body: body, decode: AuthSessionResponse.self)
+    }
+
+    func loginWithFirebase(idToken: String) async throws -> AuthSessionResponse {
+        guard let endpointPath = AppConfiguration.firebaseAuthEndpointPath,
+              !endpointPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw AuthError.serviceUnavailable(
+                "Google Sign-In cannot complete yet because the backend Firebase verification endpoint is not configured."
+            )
+        }
+        let body = ["idToken": idToken]
+        return try await postJSON(path: endpointPath, body: body, decode: AuthSessionResponse.self)
     }
 
     func refresh(refreshToken: String) async throws -> AuthSessionResponse {

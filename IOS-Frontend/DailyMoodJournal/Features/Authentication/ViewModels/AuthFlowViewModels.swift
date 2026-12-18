@@ -48,6 +48,27 @@ final class LoginViewModel {
             return false
         }
     }
+
+    func signInWithGoogle() async -> Bool {
+        emailError = nil
+        passwordError = nil
+        serverErrorMessage = nil
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+
+        do {
+            try await authSessionManager.loginWithGoogle()
+            password = ""
+            return true
+        } catch is CancellationError {
+            serverErrorMessage = "Google sign-in was cancelled."
+            return false
+        } catch {
+            serverErrorMessage = error.localizedDescription
+            return false
+        }
+    }
 }
 
 @MainActor

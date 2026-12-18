@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -28,17 +29,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
-    private final RevokedTokenRepository revokedTokenRepository;
     private final AppUserRepository appUserRepository;
+
+    @Autowired
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            AppUserRepository appUserRepository
+    ) {
+        this.jwtService = jwtService;
+        this.appUserRepository = appUserRepository;
+    }
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
             RevokedTokenRepository revokedTokenRepository,
             AppUserRepository appUserRepository
     ) {
-        this.jwtService = jwtService;
-        this.revokedTokenRepository = revokedTokenRepository;
-        this.appUserRepository = appUserRepository;
+        this(jwtService, appUserRepository);
     }
 
     @Override
@@ -65,19 +72,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Optional<JwtService.JwtClaims> maybeClaims = jwtService.parseAndValidate(token);
             if (maybeClaims.isPresent()) {
                 JwtService.JwtClaims claims = maybeClaims.get();
-                boolean notRevoked = !revokedTokenRepository.existsByTokenId(claims.tokenId());
-                Optional<AppUser> maybeUser = notRevoked
-                        ? appUserRepository.findById(claims.userId())
-                        : Optional.empty();
+                Optional<AppUser> maybeUser = appUserRepository.findByIdAndStatusIfTokenNotRevoked(
+                        claims.userId(),
+                        AccountStatus.ACTIVE,
+                        claims.tokenId()
+                );
 
-                if (maybeUser.isPresent() && maybeUser.get().getStatus() == AccountStatus.ACTIVE) {
+                if (maybeUser.isPresent()) {
                     AppUser user = maybeUser.get();
                     AuthenticatedUser principal = new AuthenticatedUser(
                             user.getId(),
-                            user.getEmail(),
+                            user.getEmail() != null ? user.getEmail() : "",
                             user.getDisplayName(),
                             user.getRole(),
                             claims.tokenId(),
+                            claims.issuedAt(),
                             claims.expiresAt()
                     );
                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(

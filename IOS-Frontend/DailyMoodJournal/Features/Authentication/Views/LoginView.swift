@@ -75,6 +75,44 @@ struct LoginView: View {
                     }
                     .accessibilityIdentifier("loginSubmitButton")
 
+                    HStack(spacing: 12) {
+                        Rectangle()
+                            .fill(AppTheme.cardBorder)
+                            .frame(height: 1)
+                        Text("or")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        Rectangle()
+                            .fill(AppTheme.cardBorder)
+                            .frame(height: 1)
+                    }
+
+                    Button {
+                        Task {
+                            await viewModel.signInWithGoogle()
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "g.circle.fill")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
+                            Text("Continue with Google")
+                                .font(.headline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(AppTheme.cardBackground)
+                        .foregroundStyle(.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(AppTheme.cardBorder, lineWidth: 1)
+                        )
+                    }
+                    .disabled(viewModel.isSubmitting)
+                    .opacity(viewModel.isSubmitting ? 0.65 : 1.0)
+                    .accessibilityIdentifier("loginGoogleSignInButton")
+
                     HStack {
                         Spacer()
                         Text("New to Daily Mood Journal?")

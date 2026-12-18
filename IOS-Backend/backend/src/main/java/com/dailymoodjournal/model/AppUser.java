@@ -17,13 +17,25 @@ public class AppUser {
     @Column(name = "id", length = 36, nullable = false, updatable = false)
     private String id;
 
-    @Column(name = "email", length = 160, nullable = false, unique = true)
+    @Column(name = "firebase_uid", length = 128, unique = true)
+    private String firebaseUid;
+
+    @Column(name = "email", length = 160, unique = true)
     private String email;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
 
     @Column(name = "display_name", length = 100, nullable = false)
     private String displayName;
 
-    @Column(name = "password_hash", length = 120, nullable = false)
+    @Column(name = "phone_number", length = 32)
+    private String phoneNumber;
+
+    @Column(name = "profile_image_url", length = 512)
+    private String profileImageUrl;
+
+    @Column(name = "password_hash", length = 120)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -58,13 +70,40 @@ public class AppUser {
     ) {
         Instant now = Instant.now();
         this.id = UUID.randomUUID().toString();
-        this.email = email.trim().toLowerCase();
+        this.email = email != null ? email.trim().toLowerCase() : null;
+        this.emailVerified = false;
         this.displayName = displayName.trim();
         this.passwordHash = passwordHash;
         this.role = role;
         this.status = status;
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public static AppUser fromFirebaseIdentity(
+            String firebaseUid,
+            String email,
+            boolean emailVerified,
+            String displayName,
+            String phoneNumber,
+            String profileImageUrl
+    ) {
+        Instant now = Instant.now();
+        AppUser user = new AppUser();
+        user.id = UUID.randomUUID().toString();
+        user.firebaseUid = firebaseUid;
+        user.email = (email != null && !email.isBlank()) ? email.trim().toLowerCase() : null;
+        user.emailVerified = emailVerified;
+        user.displayName = (displayName != null && !displayName.isBlank()) ? displayName.trim() : "Journal User";
+        user.phoneNumber = (phoneNumber != null && !phoneNumber.isBlank()) ? phoneNumber.trim() : null;
+        user.profileImageUrl = (profileImageUrl != null && !profileImageUrl.isBlank()) ? profileImageUrl.trim() : null;
+        user.passwordHash = null;
+        user.role = Role.USER;
+        user.status = AccountStatus.ACTIVE;
+        user.createdAt = now;
+        user.updatedAt = now;
+        user.lastLoginAt = now;
+        return user;
     }
 
     public String getId() {
@@ -75,12 +114,28 @@ public class AppUser {
         this.id = id;
     }
 
+    public String getFirebaseUid() {
+        return firebaseUid;
+    }
+
+    public void setFirebaseUid(String firebaseUid) {
+        this.firebaseUid = firebaseUid;
+    }
+
     public String getEmail() {
         return email;
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = email != null ? email.trim().toLowerCase() : null;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public String getDisplayName() {
@@ -89,6 +144,22 @@ public class AppUser {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public void setProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 
     public String getPasswordHash() {
@@ -147,4 +218,3 @@ public class AppUser {
         this.lastLoginAt = lastLoginAt;
     }
 }
-

@@ -90,6 +90,12 @@
 		A10000000000000000000038 /* ForgotPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* ForgotPasswordView.swift */; };
 		A10000000000000000000039 /* BiometricSessionUnlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* BiometricSessionUnlockView.swift */; };
 		A10000000000000000000040 /* AuthenticationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000040 /* AuthenticationTests.swift */; };
+		A10000000000000000000041 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000041 /* GoogleService-Info.plist */; };
+		A10000000000000000000042 /* GoogleFirebaseAuthProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000042 /* GoogleFirebaseAuthProvider.swift */; };
+		A10000000000000000000043 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000001 /* FirebaseCore */; };
+		A10000000000000000000044 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000002 /* FirebaseAuth */; };
+		A10000000000000000000045 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000003 /* GoogleSignIn */; };
+		A10000000000000000000046 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000004 /* GoogleSignInSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -179,6 +185,8 @@
 		B10000000000000000000038 /* ForgotPasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ForgotPasswordView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/ForgotPasswordView.swift"; sourceTree = "<group>"; };
 		B10000000000000000000039 /* BiometricSessionUnlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BiometricSessionUnlockView.swift"; path = "DailyMoodJournal/Features/Authentication/Views/BiometricSessionUnlockView.swift"; sourceTree = "<group>"; };
 		B10000000000000000000040 /* AuthenticationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthenticationTests.swift"; path = "DailyMoodJournalTests/AuthenticationTests.swift"; sourceTree = "<group>"; };
+		B10000000000000000000041 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "DailyMoodJournal/Resources/GoogleService-Info.plist"; sourceTree = "<group>"; };
+		B10000000000000000000042 /* GoogleFirebaseAuthProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleFirebaseAuthProvider.swift"; path = "DailyMoodJournal/Services/Auth/GoogleFirebaseAuthProvider.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -200,6 +208,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000043 /* FirebaseCore in Frameworks */,
+				A10000000000000000000044 /* FirebaseAuth in Frameworks */,
+				A10000000000000000000045 /* GoogleSignIn in Frameworks */,
+				A10000000000000000000046 /* GoogleSignInSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -280,6 +292,7 @@
 			children = (
 				B10000000000000000000031 /* AuthService.swift */,
 				B10000000000000000000032 /* AuthSessionManager.swift */,
+				B10000000000000000000042 /* GoogleFirebaseAuthProvider.swift */,
 			);
 			name = "Auth"; sourceTree = "<group>";
 		};
@@ -691,6 +704,7 @@
 			isa = PBXGroup;
 			children = (
 				3EA3DD662BDA47059650ACF7 /* Assets.xcassets */,
+				B10000000000000000000041 /* GoogleService-Info.plist */,
 				6DF4B29A628A3FF0321E7481 /* Info.plist */,
 			);
 			name = "Resources"; sourceTree = "<group>";
@@ -740,6 +754,12 @@
 				D10000000000000000000003 /* PBXTargetDependency */,
 			);
 			name = DailyMoodJournal;
+			packageProductDependencies = (
+				P10000000000000000000001 /* FirebaseCore */,
+				P10000000000000000000002 /* FirebaseAuth */,
+				P10000000000000000000003 /* GoogleSignIn */,
+				P10000000000000000000004 /* GoogleSignInSwift */,
+			);
 			productName = DailyMoodJournal;
 			productReference = A5A79D29DE49394176218F28 /* DailyMoodJournal.app */;
 			productType = "com.apple.product-type.application";
@@ -810,6 +830,10 @@
 				Base,
 			);
 			mainGroup = 171D6C198AE40ED4A040BB61;
+			packageReferences = (
+				R10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				R10000000000000000000002 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
 			productRefGroup = 27376E0C7D98A85EF39644D5 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -827,6 +851,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D07C045E174FA1F8CAEF298 /* Assets.xcassets in Resources */,
+				A10000000000000000000041 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -919,6 +944,7 @@
 				A10000000000000000000037 /* SignupView.swift in Sources */,
 				A10000000000000000000038 /* ForgotPasswordView.swift in Sources */,
 				A10000000000000000000039 /* BiometricSessionUnlockView.swift in Sources */,
+				A10000000000000000000042 /* GoogleFirebaseAuthProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1064,6 +1090,48 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		R10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
+		R10000000000000000000002 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		P10000000000000000000001 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = R10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		P10000000000000000000002 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = R10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		P10000000000000000000003 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = R10000000000000000000002 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		P10000000000000000000004 /* GoogleSignInSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = R10000000000000000000002 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignInSwift;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		C6A90BBDAB5647F0B4F217EA /* Build configuration list for PBXProject "DailyMoodJournal" */ = {

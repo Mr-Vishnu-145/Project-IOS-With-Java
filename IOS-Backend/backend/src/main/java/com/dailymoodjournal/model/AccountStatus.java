@@ -2,6 +2,10 @@ package com.dailymoodjournal.model;
 
 public enum AccountStatus {
     ACTIVE,
-    SUSPENDED
-}
+    SUSPENDED,
+    DISABLED;
 
+    public boolean isActive() {
+        return this == ACTIVE;
+    }
+}

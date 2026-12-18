@@ -9,7 +9,17 @@ public record AuthenticatedUser(
         String displayName,
         Role role,
         String tokenId,
+        Instant issuedAt,
         Instant expiresAt
 ) {
+    public AuthenticatedUser(
+            String userId,
+            String email,
+            String displayName,
+            Role role,
+            String tokenId,
+            Instant expiresAt
+    ) {
+        this(userId, email, displayName, role, tokenId, null, expiresAt);
+    }
 }
-

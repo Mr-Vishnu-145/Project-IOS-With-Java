@@ -54,6 +54,7 @@ final class AuthSessionManager {
     // MARK: - Dependencies
 
     private let authService: any AuthServicing
+    private let googleFirebaseProvider: any GoogleFirebaseAuthenticating
     private let sessionStore: any AuthSessionStoring
     private let biometricService: any BiometricAuthenticating
     private let userDefaults: UserDefaults
@@ -63,12 +64,14 @@ final class AuthSessionManager {
 
     init(
         authService: any AuthServicing = RemoteAuthService(),
+        googleFirebaseProvider: any GoogleFirebaseAuthenticating = GoogleFirebaseAuthProvider(),
         sessionStore: any AuthSessionStoring = KeychainService(),
         biometricService: any BiometricAuthenticating = BiometricService(),
         userDefaults: UserDefaults = .standard,
         notificationCenter: NotificationCenter = .default
     ) {
         self.authService = authService
+        self.googleFirebaseProvider = googleFirebaseProvider
         self.sessionStore = sessionStore
         self.biometricService = biometricService
         self.userDefaults = userDefaults
@@ -178,6 +181,24 @@ final class AuthSessionManager {
         try persistAuthenticatedSession(response, isFreshSignIn: true)
     }
 
+    func loginWithGoogle() async throws {
+        isAuthenticating = true
+        sessionNoticeMessage = nil
+        biometricUnlockErrorMessage = nil
+        defer { isAuthenticating = false }
+
+        let firebaseIDToken = try await googleFirebaseProvider.signInAndFetchFirebaseIDToken()
+        do {
+            let response = try await authService.loginWithFirebase(idToken: firebaseIDToken)
+            rememberedEmail = response.user.email
+            try persistAuthenticatedSession(response, isFreshSignIn: true)
+        } catch {
+            // Do not leave an unverified Google/Firebase session active if backend verification fails
+            googleFirebaseProvider.signOut()
+            throw error
+        }
+    }
+
     func signup(displayName: String, email: String, password: String) async throws {
         isAuthenticating = true
         sessionNoticeMessage = nil
@@ -228,6 +249,7 @@ final class AuthSessionManager {
             await authService.logout(accessToken: accessToken, refreshToken: refreshToken)
         }
 
+        googleFirebaseProvider.signOut()
         try? sessionStore.clearAllSessionCredentials()
         isBiometricSessionEnabled = false
         shouldOfferFaceIDSetup = false

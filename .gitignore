@@ -20,3 +20,8 @@ DerivedData/
 # Admin Panel / Node build output
 node_modules/
 dist/
+
+# Firebase Admin SDK service account credentials
+*-firebase-adminsdk-*.json
+serviceAccountKey.json
+IOS-Backend/backend/daily-mood-journal-944a1-firebase-adminsdk-fbsvc-5334fac7e3.json

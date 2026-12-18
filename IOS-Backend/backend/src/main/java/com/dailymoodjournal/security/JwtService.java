@@ -17,6 +17,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -32,20 +33,42 @@ public class JwtService {
     private final ObjectMapper objectMapper;
 
     public JwtService(
+            String configuredSecret,
+            long expirationSeconds,
+            ObjectMapper objectMapper
+    ) {
+        this(configuredSecret, expirationSeconds, false, objectMapper);
+    }
+
+    @Autowired
+    public JwtService(
             @Value("${app.security.jwt-secret:}") String configuredSecret,
             @Value("${app.security.jwt-expiration-seconds:3600}") long expirationSeconds,
+            @Value("${app.security.allow-ephemeral-jwt-secret:false}") boolean allowEphemeralSecret,
             ObjectMapper objectMapper
     ) {
         this.expirationSeconds = Math.max(300, expirationSeconds);
         this.objectMapper = objectMapper;
         if (configuredSecret == null || configuredSecret.isBlank()) {
+            if (!allowEphemeralSecret) {
+                throw new IllegalStateException(
+                        "APP_JWT_SECRET must be configured (at least 32 characters). " +
+                        "Refusing to start with an ephemeral JWT signing key; enable the 'dev' profile " +
+                        "or set APP_ALLOW_EPHEMERAL_JWT_SECRET=true for local development only."
+                );
+            }
             byte[] ephemeral = new byte[32];
             new SecureRandom().nextBytes(ephemeral);
             this.secretBytes = ephemeral;
-            log.warn("APP_JWT_SECRET is not set; generated an ephemeral signing key for this server instance.");
+            log.warn("DEVELOPMENT ONLY: APP_JWT_SECRET is blank and allow-ephemeral-jwt-secret=true; generated an ephemeral signing key.");
         } else {
             byte[] raw = configuredSecret.trim().getBytes(StandardCharsets.UTF_8);
-            this.secretBytes = raw.length >= 32 ? raw : sha256(raw);
+            if (raw.length < 32) {
+                log.warn("APP_JWT_SECRET is shorter than 32 bytes; stretching with SHA-256. Configure at least 32 random bytes in production.");
+                this.secretBytes = sha256(raw);
+            } else {
+                this.secretBytes = raw;
+            }
         }
     }
 
@@ -58,7 +81,7 @@ public class JwtService {
             String headerB64 = base64UrlEncode(HEADER_JSON.getBytes(StandardCharsets.UTF_8));
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("sub", user.getId());
-            payload.put("email", user.getEmail());
+            payload.put("email", user.getEmail() != null ? user.getEmail() : "");
             payload.put("displayName", user.getDisplayName());
             payload.put("role", user.getRole().name());
             payload.put("jti", tokenId);
@@ -98,12 +121,13 @@ public class JwtService {
                 return Optional.empty();
             }
 
+            long iatEpoch = claims.path("iat").asLong(0L);
             String userId = claims.path("sub").asText("");
             String email = claims.path("email").asText("");
             String displayName = claims.path("displayName").asText("");
             String roleStr = claims.path("role").asText("");
             String tokenId = claims.path("jti").asText("");
-            if (userId.isBlank() || email.isBlank() || roleStr.isBlank() || tokenId.isBlank()) {
+            if (userId.isBlank() || roleStr.isBlank() || tokenId.isBlank()) {
                 return Optional.empty();
             }
 
@@ -113,6 +137,7 @@ public class JwtService {
                     displayName,
                     Role.valueOf(roleStr),
                     tokenId,
+                    iatEpoch > 0L ? Instant.ofEpochSecond(iatEpoch) : null,
                     Instant.ofEpochSecond(expEpoch)
             ));
         } catch (Exception ex) {
@@ -147,8 +172,19 @@ public class JwtService {
             String displayName,
             Role role,
             String tokenId,
+            Instant issuedAt,
             Instant expiresAt
     ) {
+        public JwtClaims(
+                String userId,
+                String email,
+                String displayName,
+                Role role,
+                String tokenId,
+                Instant expiresAt
+        ) {
+            this(userId, email, displayName, role, tokenId, null, expiresAt);
+        }
     }
 }
 

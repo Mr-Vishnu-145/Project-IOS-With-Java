@@ -14,6 +14,8 @@ import com.dailymoodjournal.repository.JournalEntryRepository;
 import com.dailymoodjournal.repository.PasswordResetTokenRepository;
 import com.dailymoodjournal.repository.ReflectionResponseRepository;
 import com.dailymoodjournal.repository.RefreshTokenRepository;
+import com.dailymoodjournal.repository.UserAuthProviderRepository;
+import com.dailymoodjournal.repository.UserPasskeyRepository;
 import com.dailymoodjournal.security.AuthenticatedUser;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
@@ -37,6 +39,8 @@ public class AdminUserService {
     private final ReflectionResponseRepository reflectionRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
+    private final UserAuthProviderRepository authProviderRepository;
+    private final UserPasskeyRepository passkeyRepository;
     private final AuditLogService auditLogService;
 
     public AdminUserService(
@@ -45,6 +49,8 @@ public class AdminUserService {
             ReflectionResponseRepository reflectionRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordResetTokenRepository resetTokenRepository,
+            UserAuthProviderRepository authProviderRepository,
+            UserPasskeyRepository passkeyRepository,
             AuditLogService auditLogService
     ) {
         this.userRepository = userRepository;
@@ -52,6 +58,8 @@ public class AdminUserService {
         this.reflectionRepository = reflectionRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.resetTokenRepository = resetTokenRepository;
+        this.authProviderRepository = authProviderRepository;
+        this.passkeyRepository = passkeyRepository;
         this.auditLogService = auditLogService;
     }
 
@@ -119,9 +127,9 @@ public class AdminUserService {
         target.setUpdatedAt(now);
 
         AppUser saved = userRepository.save(target);
-        String action = request.status() == AccountStatus.SUSPENDED ? "SUSPEND_USER" : "REACTIVATE_USER";
-        String summary = action.equals("SUSPEND_USER")
-                ? "Suspended user account (" + (saved.getStatusReason() != null ? saved.getStatusReason() : "no reason") + ")"
+        String action = request.status().isActive() ? "REACTIVATE_USER" : "SUSPEND_USER";
+        String summary = !request.status().isActive()
+                ? "Restricted user account (" + (saved.getStatusReason() != null ? saved.getStatusReason() : "no reason") + ")"
                 : "Reactivated user account";
 
         auditLogService.record(
@@ -153,6 +161,8 @@ public class AdminUserService {
         Instant now = Instant.now();
         refreshTokenRepository.revokeAllActiveForUser(target.getId(), now);
         resetTokenRepository.invalidateUnusedForUser(target.getId(), now);
+        passkeyRepository.deleteByUserId(target.getId());
+        authProviderRepository.deleteByUserId(target.getId());
         reflectionRepository.deleteByOwnerUserId(target.getId());
         journalRepository.deleteByOwnerUserId(target.getId());
         userRepository.delete(target);

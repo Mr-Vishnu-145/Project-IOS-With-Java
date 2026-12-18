@@ -71,16 +71,23 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll();
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/health", "/api/health").permitAll();
                     auth.requestMatchers(
                             "/api/auth/login",
                             "/api/auth/register",
                             "/api/auth/signup",
+                            "/api/auth/firebase",
                             "/api/auth/refresh",
                             "/api/auth/forgot-password",
                             "/api/auth/reset-password",
                             "/api/auth/csrf"
                     ).permitAll();
-                    auth.requestMatchers("/api/auth/logout", "/api/auth/me").authenticated();
+                    auth.requestMatchers(
+                            "/api/auth/logout",
+                            "/api/auth/me",
+                            "/api/auth/providers/**",
+                            "/api/auth/passkeys/**"
+                    ).authenticated();
                     auth.requestMatchers(HttpMethod.GET, "/api/content/**").permitAll();
 
                     // Audit logs are immutable: even ADMIN cannot modify or delete audit entries
