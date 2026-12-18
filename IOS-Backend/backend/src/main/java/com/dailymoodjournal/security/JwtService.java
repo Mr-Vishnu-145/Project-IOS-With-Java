@@ -35,8 +35,7 @@ public class JwtService {
     public JwtService(
             String configuredSecret,
             long expirationSeconds,
-            ObjectMapper objectMapper
-    ) {
+            ObjectMapper objectMapper) {
         this(configuredSecret, expirationSeconds, false, objectMapper);
     }
 
@@ -45,30 +44,29 @@ public class JwtService {
             @Value("${app.security.jwt-secret:}") String configuredSecret,
             @Value("${app.security.jwt-expiration-seconds:3600}") long expirationSeconds,
             @Value("${app.security.allow-ephemeral-jwt-secret:false}") boolean allowEphemeralSecret,
-            ObjectMapper objectMapper
-    ) {
+            ObjectMapper objectMapper) {
         this.expirationSeconds = Math.max(300, expirationSeconds);
         this.objectMapper = objectMapper;
         if (configuredSecret == null || configuredSecret.isBlank()) {
             if (!allowEphemeralSecret) {
                 throw new IllegalStateException(
                         "APP_JWT_SECRET must be configured (at least 32 characters). " +
-                        "Refusing to start with an ephemeral JWT signing key; enable the 'dev' profile " +
-                        "or set APP_ALLOW_EPHEMERAL_JWT_SECRET=true for local development only."
-                );
+                                "Refusing to start with an ephemeral JWT signing key; enable the 'dev' profile " +
+                                "or set APP_ALLOW_EPHEMERAL_JWT_SECRET=true for local development only.");
             }
             byte[] ephemeral = new byte[32];
             new SecureRandom().nextBytes(ephemeral);
             this.secretBytes = ephemeral;
-            log.warn("DEVELOPMENT ONLY: APP_JWT_SECRET is blank and allow-ephemeral-jwt-secret=true; generated an ephemeral signing key.");
+            log.warn(
+                    "DEVELOPMENT ONLY: APP_JWT_SECRET is blank and allow-ephemeral-jwt-secret=true; generated an ephemeral signing key.");
         } else {
             byte[] raw = configuredSecret.trim().getBytes(StandardCharsets.UTF_8);
             if (raw.length < 32) {
-                log.warn("APP_JWT_SECRET is shorter than 32 bytes; stretching with SHA-256. Configure at least 32 random bytes in production.");
-                this.secretBytes = sha256(raw);
-            } else {
-                this.secretBytes = raw;
+                throw new IllegalStateException(
+                        "APP_JWT_SECRET must be at least 32 UTF-8 bytes (256 bits) for HS256 signing; got "
+                                + raw.length + " bytes.");
             }
+            this.secretBytes = raw;
         }
     }
 
@@ -138,8 +136,7 @@ public class JwtService {
                     Role.valueOf(roleStr),
                     tokenId,
                     iatEpoch > 0L ? Instant.ofEpochSecond(iatEpoch) : null,
-                    Instant.ofEpochSecond(expEpoch)
-            ));
+                    Instant.ofEpochSecond(expEpoch)));
         } catch (Exception ex) {
             return Optional.empty();
         }
@@ -149,14 +146,6 @@ public class JwtService {
         Mac mac = Mac.getInstance(HMAC_ALG);
         mac.init(new SecretKeySpec(secretBytes, HMAC_ALG));
         return mac.doFinal(input.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private byte[] sha256(byte[] input) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(input);
-        } catch (Exception ex) {
-            throw new IllegalStateException("SHA-256 unavailable.", ex);
-        }
     }
 
     private String base64UrlEncode(byte[] bytes) {
@@ -173,18 +162,15 @@ public class JwtService {
             Role role,
             String tokenId,
             Instant issuedAt,
-            Instant expiresAt
-    ) {
+            Instant expiresAt) {
         public JwtClaims(
                 String userId,
                 String email,
                 String displayName,
                 Role role,
                 String tokenId,
-                Instant expiresAt
-        ) {
+                Instant expiresAt) {
             this(userId, email, displayName, role, tokenId, null, expiresAt);
         }
     }
 }
-

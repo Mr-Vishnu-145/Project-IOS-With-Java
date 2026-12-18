@@ -1,5 +1,6 @@
 package com.dailymoodjournal;
 
+import com.dailymoodjournal.config.FirebaseConfig;
 import com.dailymoodjournal.model.AccountStatus;
 import com.dailymoodjournal.model.AppUser;
 import com.dailymoodjournal.model.Role;
@@ -7,13 +8,29 @@ import com.dailymoodjournal.security.AuthRateLimitFilter;
 import com.dailymoodjournal.security.AuthRateLimitService;
 import com.dailymoodjournal.security.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.auth.oauth2.GoogleCredentials;
+import com.google.auth.oauth2.ServiceAccountCredentials;
 import jakarta.servlet.FilterChain;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.NestedExceptionUtils;
@@ -183,6 +200,33 @@ class Phase1SecurityUnitTest {
                     assertTrue(root.getMessage().contains("APP_JWT_SECRET"));
                 });
 
+        // Configured short secrets (< 32 UTF-8 bytes) must be rejected rather than hashed
+        IllegalStateException shortProd = assertThrows(
+                IllegalStateException.class,
+                () -> new JwtService("short-secret-16b", 3600, false, objectMapper)
+        );
+        assertTrue(shortProd.getMessage().contains("32 UTF-8 bytes"));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> new JwtService("short-secret-16b", 3600, true, objectMapper)
+        );
+
+        new ApplicationContextRunner()
+                .withBean(ObjectMapper.class, ObjectMapper::new)
+                .withBean(JwtService.class)
+                .withPropertyValues(
+                        "app.security.jwt-secret=too-short-secret",
+                        "app.security.allow-ephemeral-jwt-secret=false"
+                )
+                .run(context -> {
+                    assertNotNull(context.getStartupFailure());
+                    assertTrue(context.getStartupFailure() instanceof BeanCreationException);
+                    Throwable root = NestedExceptionUtils.getMostSpecificCause(context.getStartupFailure());
+                    assertTrue(root instanceof IllegalStateException);
+                    assertTrue(root.getMessage().contains("32 UTF-8 bytes"));
+                });
+
         // Verify Spring context starts when explicit dev flag is enabled
         new ApplicationContextRunner()
                 .withBean(ObjectMapper.class, ObjectMapper::new)
@@ -195,6 +239,93 @@ class Phase1SecurityUnitTest {
                     assertNull(context.getStartupFailure());
                     assertNotNull(context.getBean(JwtService.class));
                 });
+    }
+
+    @Test
+    void rateLimiterEnforcesMaxKeysBoundUnderConcurrentInsertionRaces() throws Exception {
+        int maxKeys = 40;
+        int threads = 16;
+        int iterationsPerThread = 150;
+        AuthRateLimitService service = new AuthRateLimitService(true, 3, 60, maxKeys);
+
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch readyLatch = new CountDownLatch(threads);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        AtomicInteger maxObservedSize = new AtomicInteger(0);
+        List<Future<?>> futures = new ArrayList<>();
+
+        for (int t = 0; t < threads; t++) {
+            final int threadIdx = t;
+            futures.add(pool.submit(() -> {
+                readyLatch.countDown();
+                startLatch.await();
+                for (int i = 0; i < iterationsPerThread; i++) {
+                    String uniqueKey = "race-" + threadIdx + "-" + i + ":/api/auth/login";
+                    service.tryConsume(uniqueKey);
+                    int observed = service.getTrackedKeyCount();
+                    maxObservedSize.accumulateAndGet(observed, Math::max);
+                    if (observed > maxKeys) {
+                        throw new AssertionError("Tracked keys exceeded maxKeys during concurrent race: " + observed);
+                    }
+                }
+                return null;
+            }));
+        }
+
+        assertTrue(readyLatch.await(5, TimeUnit.SECONDS));
+        startLatch.countDown();
+        for (Future<?> future : futures) {
+            future.get(15, TimeUnit.SECONDS);
+        }
+        pool.shutdownNow();
+
+        assertTrue(service.getTrackedKeyCount() <= maxKeys);
+        assertTrue(maxObservedSize.get() <= maxKeys);
+
+        // Hot-key attempt enforcement still works after concurrent churn
+        assertTrue(service.tryConsume("hot-ip:/api/auth/login"));
+        assertTrue(service.tryConsume("hot-ip:/api/auth/login"));
+        assertTrue(service.tryConsume("hot-ip:/api/auth/login"));
+        assertFalse(service.tryConsume("hot-ip:/api/auth/login"));
+    }
+
+    @Test
+    void firebaseConfigLoadsCredentialsFromServiceAccountFileProperty(@TempDir Path tempDir) throws Exception {
+        KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+        keyGen.initialize(2048);
+        KeyPair keyPair = keyGen.generateKeyPair();
+        String pemBody = Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(keyPair.getPrivate().getEncoded());
+        String escapedPrivateKey = ("-----BEGIN PRIVATE KEY-----\n" + pemBody + "\n-----END PRIVATE KEY-----\n")
+                .replace("\n", "\\n");
+
+        String serviceAccountJson = """
+                {
+                  "type": "service_account",
+                  "project_id": "test-firebase-project",
+                  "private_key_id": "test-key-id",
+                  "private_key": "%s",
+                  "client_email": "firebase-adminsdk@test-firebase-project.iam.gserviceaccount.com",
+                  "client_id": "1234567890",
+                  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                  "token_uri": "https://oauth2.googleapis.com/token"
+                }
+                """.formatted(escapedPrivateKey);
+
+        Path saFile = tempDir.resolve("render-firebase-sa.json");
+        Files.writeString(saFile, serviceAccountJson);
+
+        GoogleCredentials fromFile = FirebaseConfig.loadCredentials("", "", saFile.toString());
+        assertNotNull(fromFile);
+        assertTrue(fromFile instanceof ServiceAccountCredentials);
+        assertEquals("test-firebase-project", ((ServiceAccountCredentials) fromFile).getProjectId());
+
+        // Also supports inline JSON placed in FIREBASE_SERVICE_ACCOUNT_FILE
+        GoogleCredentials fromInline = FirebaseConfig.loadCredentials("", "", serviceAccountJson);
+        assertNotNull(fromInline);
+        assertEquals("test-firebase-project", ((ServiceAccountCredentials) fromInline).getProjectId());
+
+        // Non-existent path returns null safely without failing app startup
+        assertNull(FirebaseConfig.loadCredentials("", "", tempDir.resolve("missing.json").toString()));
     }
 
     private static final class MutableClock extends Clock {

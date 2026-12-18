@@ -31,8 +31,7 @@ public class AuthRateLimitService {
     public AuthRateLimitService(
             boolean enabled,
             int maxAttempts,
-            long windowSeconds
-    ) {
+            long windowSeconds) {
         this(enabled, maxAttempts, windowSeconds, 10_000);
     }
 
@@ -41,8 +40,7 @@ public class AuthRateLimitService {
             @Value("${app.security.rate-limit.enabled:true}") boolean enabled,
             @Value("${app.security.rate-limit.max-attempts:20}") int maxAttempts,
             @Value("${app.security.rate-limit.window-seconds:60}") long windowSeconds,
-            @Value("${app.security.rate-limit.max-keys:10000}") int maxKeys
-    ) {
+            @Value("${app.security.rate-limit.max-keys:10000}") int maxKeys) {
         this.enabled = enabled;
         this.maxAttempts = Math.max(1, maxAttempts);
         this.windowSeconds = Math.max(1, windowSeconds);
@@ -61,20 +59,27 @@ public class AuthRateLimitService {
             cleanupExpired(nowMillis, windowMillis);
         }
 
-        RateLimitBucket bucket = attemptsByKey.get(safeKey);
-        if (bucket == null) {
-            enforceCapacityForNewKey(nowMillis, windowMillis);
-            bucket = attemptsByKey.computeIfAbsent(safeKey, k -> new RateLimitBucket(nowMillis));
+        // Fast path for existing keys; retry up to 2 times if evicted concurrently
+        // before bucket lock
+        for (int attempt = 0; attempt < 2; attempt++) {
+            RateLimitBucket bucket = attemptsByKey.get(safeKey);
+            if (bucket == null) {
+                bucket = getOrCreateBoundedBucket(safeKey, nowMillis, windowMillis);
+            }
+            synchronized (bucket) {
+                if (!bucket.evicted) {
+                    return consumeInBucket(bucket, nowMillis, windowMillis);
+                }
+            }
         }
 
-        synchronized (bucket) {
-            bucket.lastSeenMillis = nowMillis;
-            pruneExpiredTimestamps(bucket, nowMillis, windowMillis);
-            if (bucket.timestamps.size() >= maxAttempts) {
-                return false;
+        // Under extreme concurrent eviction churn, perform creation + consume
+        // atomically under evictionLock
+        synchronized (evictionLock) {
+            RateLimitBucket bucket = getOrCreateBoundedBucketLocked(safeKey, nowMillis, windowMillis);
+            synchronized (bucket) {
+                return consumeInBucket(bucket, nowMillis, windowMillis);
             }
-            bucket.timestamps.addLast(nowMillis);
-            return true;
         }
     }
 
@@ -99,28 +104,50 @@ public class AuthRateLimitService {
     }
 
     public void configureForTest(int maxAttempts, long windowSeconds, int maxKeys, Clock clock) {
-        this.maxAttempts = Math.max(1, maxAttempts);
-        this.windowSeconds = Math.max(1, windowSeconds);
-        this.maxKeys = Math.max(1, maxKeys);
-        this.clock = clock != null ? clock : Clock.systemUTC();
-        this.attemptsByKey.clear();
-        this.operationCounter.set(0);
+        synchronized (evictionLock) {
+            this.maxAttempts = Math.max(1, maxAttempts);
+            this.windowSeconds = Math.max(1, windowSeconds);
+            this.maxKeys = Math.max(1, maxKeys);
+            this.clock = clock != null ? clock : Clock.systemUTC();
+            this.attemptsByKey.clear();
+            this.operationCounter.set(0);
+        }
     }
 
     public void reset() {
-        this.attemptsByKey.clear();
-        this.operationCounter.set(0);
+        synchronized (evictionLock) {
+            this.attemptsByKey.clear();
+            this.operationCounter.set(0);
+        }
     }
 
-    private void enforceCapacityForNewKey(long nowMillis, long windowMillis) {
-        if (attemptsByKey.size() < maxKeys) {
-            return;
+    private boolean consumeInBucket(RateLimitBucket bucket, long nowMillis, long windowMillis) {
+        bucket.lastSeenMillis = nowMillis;
+        pruneExpiredTimestamps(bucket, nowMillis, windowMillis);
+        if (bucket.timestamps.size() >= maxAttempts) {
+            return false;
         }
-        cleanupExpired(nowMillis, windowMillis);
-        if (attemptsByKey.size() < maxKeys) {
-            return;
-        }
+        bucket.timestamps.addLast(nowMillis);
+        return true;
+    }
+
+    private RateLimitBucket getOrCreateBoundedBucket(String safeKey, long nowMillis, long windowMillis) {
         synchronized (evictionLock) {
+            return getOrCreateBoundedBucketLocked(safeKey, nowMillis, windowMillis);
+        }
+    }
+
+    private RateLimitBucket getOrCreateBoundedBucketLocked(String safeKey, long nowMillis, long windowMillis) {
+        RateLimitBucket existing = attemptsByKey.get(safeKey);
+        if (existing != null) {
+            synchronized (existing) {
+                if (!existing.evicted) {
+                    return existing;
+                }
+            }
+        }
+
+        if (attemptsByKey.size() >= maxKeys) {
             cleanupExpired(nowMillis, windowMillis);
             while (attemptsByKey.size() >= maxKeys) {
                 Map.Entry<String, RateLimitBucket> oldest = attemptsByKey.entrySet().stream()
@@ -129,9 +156,18 @@ public class AuthRateLimitService {
                 if (oldest == null) {
                     break;
                 }
-                attemptsByKey.remove(oldest.getKey(), oldest.getValue());
+                RateLimitBucket candidate = oldest.getValue();
+                synchronized (candidate) {
+                    if (attemptsByKey.remove(oldest.getKey(), candidate)) {
+                        candidate.evicted = true;
+                    }
+                }
             }
         }
+
+        RateLimitBucket created = new RateLimitBucket(nowMillis);
+        attemptsByKey.put(safeKey, created);
+        return created;
     }
 
     private int cleanupExpired(long nowMillis, long windowMillis) {
@@ -146,9 +182,10 @@ public class AuthRateLimitService {
                     continue;
                 }
                 synchronized (bucket) {
-                    if ((nowMillis - bucket.lastSeenMillis) >= windowMillis) {
+                    if (!bucket.evicted && (nowMillis - bucket.lastSeenMillis) >= windowMillis) {
                         pruneExpiredTimestamps(bucket, nowMillis, windowMillis);
                         if (bucket.timestamps.isEmpty() && attemptsByKey.remove(entry.getKey(), bucket)) {
+                            bucket.evicted = true;
                             removed++;
                         }
                     }
@@ -169,6 +206,7 @@ public class AuthRateLimitService {
     private static final class RateLimitBucket {
         final Deque<Long> timestamps = new ArrayDeque<>();
         volatile long lastSeenMillis;
+        boolean evicted;
 
         RateLimitBucket(long createdMillis) {
             this.lastSeenMillis = createdMillis;

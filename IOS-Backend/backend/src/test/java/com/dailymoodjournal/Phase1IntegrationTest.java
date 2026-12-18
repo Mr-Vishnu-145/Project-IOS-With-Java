@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -138,6 +139,9 @@ class Phase1IntegrationTest {
         assertEquals("${SERVER_TOMCAT_ACCEPT_COUNT:50}", mainProps.getProperty("server.tomcat.accept-count"));
         assertEquals("${APP_ALLOW_EPHEMERAL_JWT_SECRET:false}", mainProps.getProperty("app.security.allow-ephemeral-jwt-secret"));
         assertEquals("${APP_TRUST_PROXY_HEADERS:false}", mainProps.getProperty("app.security.rate-limit.trust-proxy-headers"));
+        assertEquals("${FIREBASE_SERVICE_ACCOUNT_FILE:}", mainProps.getProperty("app.firebase.service-account-file"));
+        assertEquals("${JPA_DDL_AUTO:update}", mainProps.getProperty("spring.jpa.hibernate.ddl-auto"));
+        assertNull(mainProps.getProperty("spring.jpa.properties.hibernate.dialect"));
     }
 
     @Test
