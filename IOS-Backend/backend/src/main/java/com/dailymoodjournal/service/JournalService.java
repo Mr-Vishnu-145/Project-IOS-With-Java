@@ -349,6 +349,9 @@ public class JournalService {
     @Transactional
     public void deleteEntry(String id) {
         JournalEntry entry = findOwnedEntryOrThrow(id);
+        if (aiJournalAnalysisRepository != null && entry.getOwnerUserId() != null) {
+            aiJournalAnalysisRepository.deleteByJournalEntryIdAndUserId(entry.getId(), entry.getOwnerUserId());
+        }
         repository.delete(entry);
     }
 
@@ -356,6 +359,9 @@ public class JournalService {
     public void deleteAllEntries() {
         String ownerId = resolveCurrentOwnerIdOrNull();
         if (ownerId != null) {
+            if (aiJournalAnalysisRepository != null) {
+                aiJournalAnalysisRepository.deleteByUserId(ownerId);
+            }
             repository.deleteByOwnerUserId(ownerId);
         } else {
             repository.deleteAll(findAllOwnedEntries(Sort.unsorted()));
@@ -421,6 +427,9 @@ public class JournalService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.dailymoodjournal.security.CurrentUserProvider currentUserProvider;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.dailymoodjournal.ai.repository.AiJournalAnalysisRepository aiJournalAnalysisRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.security.allow-legacy-public-entries:false}")
     private boolean allowLegacyPublicEntries = false;

@@ -140,7 +140,8 @@ class Phase1IntegrationTest {
         assertEquals("${APP_ALLOW_EPHEMERAL_JWT_SECRET:false}", mainProps.getProperty("app.security.allow-ephemeral-jwt-secret"));
         assertEquals("${APP_TRUST_PROXY_HEADERS:false}", mainProps.getProperty("app.security.rate-limit.trust-proxy-headers"));
         assertEquals("${FIREBASE_SERVICE_ACCOUNT_FILE:}", mainProps.getProperty("app.firebase.service-account-file"));
-        assertEquals("${JPA_DDL_AUTO:update}", mainProps.getProperty("spring.jpa.hibernate.ddl-auto"));
+        assertEquals("${JPA_DDL_AUTO:validate}", mainProps.getProperty("spring.jpa.hibernate.ddl-auto"));
+        assertEquals("${FLYWAY_ENABLED:true}", mainProps.getProperty("spring.flyway.enabled"));
         assertEquals("${APP_MAIL_FROM:}", mainProps.getProperty("app.mail.from"));
         assertEquals("${RESEND_API_KEY:}", mainProps.getProperty("app.mail.resend.api-key"));
         assertEquals("${RESEND_API_URL:https://api.resend.com/emails}", mainProps.getProperty("app.mail.resend.api-url"));

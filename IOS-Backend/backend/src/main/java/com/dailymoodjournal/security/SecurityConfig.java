@@ -97,6 +97,7 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.DELETE, "/api/admin/audit-logs/**").denyAll();
 
                     auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
+                    auth.requestMatchers("/api/ai/**").authenticated();
 
                     if (allowLegacyPublicEntries) {
                         auth.requestMatchers("/api/entries/**", "/api/reflections/**").permitAll();

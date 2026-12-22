@@ -1,5 +1,11 @@
 package com.dailymoodjournal.service;
 
+import com.dailymoodjournal.ai.repository.AiConversationRepository;
+import com.dailymoodjournal.ai.repository.AiFeedbackRepository;
+import com.dailymoodjournal.ai.repository.AiJournalAnalysisRepository;
+import com.dailymoodjournal.ai.repository.AiMemoryRepository;
+import com.dailymoodjournal.ai.repository.AiMessageRepository;
+import com.dailymoodjournal.ai.repository.AiUsageRecordRepository;
 import com.dailymoodjournal.dto.AdminUserDto;
 import com.dailymoodjournal.dto.AdminUserStatusRequest;
 import com.dailymoodjournal.dto.PageResponse;
@@ -41,6 +47,12 @@ public class AdminUserService {
     private final PasswordResetTokenRepository resetTokenRepository;
     private final UserAuthProviderRepository authProviderRepository;
     private final UserPasskeyRepository passkeyRepository;
+    private final AiFeedbackRepository aiFeedbackRepository;
+    private final AiUsageRecordRepository aiUsageRecordRepository;
+    private final AiMessageRepository aiMessageRepository;
+    private final AiJournalAnalysisRepository aiJournalAnalysisRepository;
+    private final AiMemoryRepository aiMemoryRepository;
+    private final AiConversationRepository aiConversationRepository;
     private final AuditLogService auditLogService;
 
     public AdminUserService(
@@ -51,6 +63,12 @@ public class AdminUserService {
             PasswordResetTokenRepository resetTokenRepository,
             UserAuthProviderRepository authProviderRepository,
             UserPasskeyRepository passkeyRepository,
+            AiFeedbackRepository aiFeedbackRepository,
+            AiUsageRecordRepository aiUsageRecordRepository,
+            AiMessageRepository aiMessageRepository,
+            AiJournalAnalysisRepository aiJournalAnalysisRepository,
+            AiMemoryRepository aiMemoryRepository,
+            AiConversationRepository aiConversationRepository,
             AuditLogService auditLogService
     ) {
         this.userRepository = userRepository;
@@ -60,6 +78,12 @@ public class AdminUserService {
         this.resetTokenRepository = resetTokenRepository;
         this.authProviderRepository = authProviderRepository;
         this.passkeyRepository = passkeyRepository;
+        this.aiFeedbackRepository = aiFeedbackRepository;
+        this.aiUsageRecordRepository = aiUsageRecordRepository;
+        this.aiMessageRepository = aiMessageRepository;
+        this.aiJournalAnalysisRepository = aiJournalAnalysisRepository;
+        this.aiMemoryRepository = aiMemoryRepository;
+        this.aiConversationRepository = aiConversationRepository;
         this.auditLogService = auditLogService;
     }
 
@@ -164,6 +188,12 @@ public class AdminUserService {
         resetTokenRepository.invalidateUnusedForUser(target.getId(), now);
         passkeyRepository.deleteByUserId(target.getId());
         authProviderRepository.deleteByUserId(target.getId());
+        aiFeedbackRepository.deleteByUserId(target.getId());
+        aiUsageRecordRepository.deleteByUserId(target.getId());
+        aiMessageRepository.deleteByUserId(target.getId());
+        aiJournalAnalysisRepository.deleteByUserId(target.getId());
+        aiMemoryRepository.deleteByUserId(target.getId());
+        aiConversationRepository.deleteByUserId(target.getId());
         reflectionRepository.deleteByOwnerUserId(target.getId());
         journalRepository.deleteByOwnerUserId(target.getId());
         userRepository.delete(target);
