@@ -9,6 +9,7 @@ final class JournalDetailViewModel {
     private(set) var errorMessage: String?
     private(set) var didDelete: Bool = false
     private(set) var isEntryMissing: Bool = false
+    private(set) var isMutating: Bool = false
 
     private let repository: any JournalRepository
     private var changeToken: NotificationToken?
@@ -42,6 +43,9 @@ final class JournalDetailViewModel {
     }
 
     func togglePin() async {
+        guard !isMutating, !didDelete else { return }
+        isMutating = true
+        defer { isMutating = false }
         errorMessage = nil
         do {
             entry = try await repository.setPinned(!entry.isPinned, for: entry.id)
@@ -51,6 +55,9 @@ final class JournalDetailViewModel {
     }
 
     func toggleFavorite() async {
+        guard !isMutating, !didDelete else { return }
+        isMutating = true
+        defer { isMutating = false }
         errorMessage = nil
         do {
             entry = try await repository.setFavorite(!entry.isFavorite, for: entry.id)
@@ -60,6 +67,9 @@ final class JournalDetailViewModel {
     }
 
     func toggleStatus() async {
+        guard !isMutating, !didDelete else { return }
+        isMutating = true
+        defer { isMutating = false }
         errorMessage = nil
         let nextStatus: EntryStatus = entry.status == .draft ? .published : .draft
         do {
@@ -70,6 +80,9 @@ final class JournalDetailViewModel {
     }
 
     func deleteEntry() async -> Bool {
+        guard !isMutating, !didDelete else { return false }
+        isMutating = true
+        defer { isMutating = false }
         errorMessage = nil
         do {
             try await repository.deleteEntry(id: entry.id)

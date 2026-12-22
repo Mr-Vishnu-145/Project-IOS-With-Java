@@ -7,6 +7,7 @@ final class JournalListViewModel {
 
     private(set) var entries: [JournalEntry] = []
     private(set) var errorMessage: String?
+    private(set) var mutatingEntryIDs: Set<String> = []
 
     var sortOption: JournalSortOption = .newestFirst
 
@@ -41,6 +42,9 @@ final class JournalListViewModel {
     }
 
     func togglePin(for entry: JournalEntry) async {
+        guard !mutatingEntryIDs.contains(entry.id) else { return }
+        mutatingEntryIDs.insert(entry.id)
+        defer { mutatingEntryIDs.remove(entry.id) }
         do {
             try await repository.setPinned(!entry.isPinned, for: entry.id)
             await loadEntries()
@@ -50,6 +54,9 @@ final class JournalListViewModel {
     }
 
     func deleteEntry(_ entry: JournalEntry) async {
+        guard !mutatingEntryIDs.contains(entry.id) else { return }
+        mutatingEntryIDs.insert(entry.id)
+        defer { mutatingEntryIDs.remove(entry.id) }
         do {
             try await repository.deleteEntry(id: entry.id)
             await loadEntries()

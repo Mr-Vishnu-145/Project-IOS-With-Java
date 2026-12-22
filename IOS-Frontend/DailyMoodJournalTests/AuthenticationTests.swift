@@ -110,6 +110,93 @@ private final class InMemoryAuthSessionStore: AuthSessionStoring, @unchecked Sen
     }
 }
 
+private final class InMemorySecureCredentialStore: SecureCredentialStore, @unchecked Sendable {
+    var storedPIN: String?
+    var lockoutState: PINLockoutState = .clean
+
+    func hasAppPIN() -> Bool { storedPIN != nil }
+
+    func saveAppPIN(_ pin: String) throws {
+        let trimmed = pin.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 4, trimmed.count <= 8, trimmed.allSatisfy(\.isNumber) else {
+            throw KeychainError.invalidPINFormat
+        }
+        storedPIN = trimmed
+        lockoutState = .clean
+    }
+
+    func verifyAppPIN(_ pin: String) -> Bool {
+        guard let storedPIN else { return false }
+        return storedPIN == pin.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func clearAppPIN() throws {
+        storedPIN = nil
+        lockoutState = .clean
+    }
+
+    func readPINLockoutState() -> PINLockoutState { lockoutState }
+
+    func savePINLockoutState(_ state: PINLockoutState) throws {
+        lockoutState = state
+    }
+
+    func clearPINLockoutState() throws {
+        lockoutState = .clean
+    }
+}
+
+private final class MockURLProtocol: URLProtocol {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var _handlers: [(URLRequest) throws -> (HTTPURLResponse, Data)] = []
+    nonisolated(unsafe) private static var _recordedRequests: [URLRequest] = []
+
+    static func enqueue(_ handler: @escaping (URLRequest) throws -> (HTTPURLResponse, Data)) {
+        lock.lock()
+        defer { lock.unlock() }
+        _handlers.append(handler)
+    }
+
+    static func reset() {
+        lock.lock()
+        defer { lock.unlock() }
+        _handlers.removeAll()
+        _recordedRequests.removeAll()
+    }
+
+    static var recordedRequests: [URLRequest] {
+        lock.lock()
+        defer { lock.unlock() }
+        return _recordedRequests
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.lock.lock()
+        Self._recordedRequests.append(request)
+        let handler = Self._handlers.isEmpty ? nil : Self._handlers.removeFirst()
+        Self.lock.unlock()
+
+        guard let handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
 private final class MockBiometricAuthenticator: BiometricAuthenticating, @unchecked Sendable {
     var availability: BiometricAvailability = .faceID
     var passcodeAvailable: Bool = true
@@ -493,5 +580,328 @@ final class AuthenticationTests: XCTestCase {
         XCTAssertEqual(googleProvider.signOutCalledCount, 1)
         XCTAssertNil(store.readAccessToken())
         XCTAssertEqual(manager.authState, .unauthenticated)
+    }
+
+    func testPasswordRecoveryValidationAndResendCooldown() async {
+        let authService = MockAuthService()
+        authService.forgotPasswordResult = .success("Instructions sent.")
+        authService.resetPasswordResult = .success("Password updated.")
+
+        let vm = PasswordRecoveryViewModel(authService: authService, initialEmail: "alex@dailymood.app")
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+
+        let firstRequest = await vm.requestResetEmail(at: t0)
+        XCTAssertTrue(firstRequest)
+        XCTAssertEqual(vm.successMessage, "Instructions sent.")
+
+        // Rapid second tap inside 30s cooldown is blocked client-side
+        let blockedRequest = await vm.requestResetEmail(at: t0.addingTimeInterval(5))
+        XCTAssertFalse(blockedRequest)
+        XCTAssertGreaterThan(vm.remainingCooldownSeconds(at: t0.addingTimeInterval(5)), 0)
+        XCTAssertNotNil(vm.errorMessage)
+
+        // Reset validation checks token and matching password
+        vm.resetToken = "   "
+        vm.newPassword = "StrongPassword1"
+        vm.confirmPassword = "StrongPassword1"
+        let emptyTokenOk = await vm.submitNewPassword()
+        XCTAssertFalse(emptyTokenOk)
+
+        vm.resetToken = "reset-token-abc"
+        let resetOk = await vm.submitNewPassword()
+        XCTAssertTrue(resetOk)
+        XCTAssertTrue(vm.didCompleteReset)
+        XCTAssertEqual(vm.resetToken, "")
+        XCTAssertEqual(vm.newPassword, "")
+    }
+
+    func testSuspendedAccountAndAccountSwitchCleanup() async throws {
+        let authService = MockAuthService()
+        let googleProvider = MockGoogleFirebaseProvider()
+        let store = InMemoryAuthSessionStore()
+        let bio = MockBiometricAuthenticator()
+        let manager = AuthSessionManager(
+            authService: authService,
+            googleFirebaseProvider: googleProvider,
+            sessionStore: store,
+            biometricService: bio,
+            userDefaults: testDefaults
+        )
+
+        // Sign in as User A with Face ID enabled and populate widget snapshot
+        let userA = sampleUser(id: "user-a", email: "a@dailymood.app")
+        authService.loginResult = .success(AuthSessionResponse(
+            accessToken: "jwt-a",
+            tokenType: "Bearer",
+            expiresAt: Date().addingTimeInterval(3600),
+            user: userA,
+            refreshToken: "ref-a",
+            refreshExpiresAt: Date().addingTimeInterval(86400)
+        ))
+        try await manager.login(email: userA.email, password: "Password1")
+        try await manager.enableFaceIDSessionUnlock()
+        XCTAssertTrue(manager.isBiometricSessionEnabled)
+
+        WidgetSnapshotStore.save(WidgetSnapshot(
+            latestMoodName: "Calm",
+            latestMoodEmoji: "C",
+            latestEntryTitle: "Private Note",
+            currentStreak: 3,
+            totalEntries: 5,
+            dailyPromptQuestion: "Prompt",
+            hideSensitiveContent: false,
+            accentThemeRaw: "sage",
+            updatedAt: Date()
+        ), reloadTimelines: false)
+
+        // Switching to User B clears previous widget snapshot and biometric binding
+        let userB = sampleUser(id: "user-b", email: "b@dailymood.app")
+        authService.loginResult = .success(AuthSessionResponse(
+            accessToken: "jwt-b",
+            tokenType: "Bearer",
+            expiresAt: Date().addingTimeInterval(3600),
+            user: userB,
+            refreshToken: "ref-b",
+            refreshExpiresAt: Date().addingTimeInterval(86400)
+        ))
+        try await manager.login(email: userB.email, password: "Password1")
+
+        XCTAssertEqual(manager.authState, .authenticated(user: userB))
+        XCTAssertFalse(manager.isBiometricSessionEnabled)
+        XCTAssertFalse(store.hasBiometricProtectedCredential())
+        XCTAssertNil(WidgetSnapshotStore.load().latestEntryTitle)
+
+        // Restore launch with 403 accountSuspended clears all credentials immediately
+        authService.profileResult = .failure(AuthError.accountSuspended("Account suspended."))
+        await manager.restoreSessionOnLaunch()
+        XCTAssertEqual(manager.authState, .unauthenticated)
+        XCTAssertNil(store.readAccessToken())
+        XCTAssertFalse(manager.isOfflineSession)
+        WidgetSnapshotStore.save(.empty, reloadTimelines: false)
+    }
+
+    func testOfflineLaunchAndFailed401RefreshOfflineDoNotBypassAuth() async throws {
+        let authService = MockAuthService()
+        let store = InMemoryAuthSessionStore()
+        let manager = AuthSessionManager(
+            authService: authService,
+            googleFirebaseProvider: MockGoogleFirebaseProvider(),
+            sessionStore: store,
+            biometricService: MockBiometricAuthenticator(),
+            userDefaults: testDefaults
+        )
+
+        let user = sampleUser(id: "user-off", email: "offline@dailymood.app")
+        try store.saveSessionTokens(accessToken: "jwt-1", refreshToken: "ref-1", user: user)
+
+        // Network unavailable with valid cached user marks isOfflineSession = true
+        authService.profileResult = .failure(AuthError.networkUnavailable("Offline"))
+        await manager.restoreSessionOnLaunch()
+        XCTAssertEqual(manager.authState, .authenticated(user: user))
+        XCTAssertTrue(manager.isOfflineSession)
+
+        // Subsequent revalidation succeeds when online
+        authService.profileResult = .success(user)
+        await manager.revalidateOfflineSession()
+        XCTAssertFalse(manager.isOfflineSession)
+
+        // Explicit 401 followed by offline refresh must NOT re-enter authenticated state
+        authService.profileResult = .failure(AuthError.invalidCredentials("Revoked token"))
+        authService.refreshResult = .failure(AuthError.networkUnavailable("Offline"))
+        await manager.restoreSessionOnLaunch()
+        XCTAssertEqual(manager.authState, .unauthenticated)
+        XCTAssertNil(store.readAccessToken())
+    }
+
+    func testAppPINProgressiveLockoutAndReset() async throws {
+        let pinStore = InMemorySecureCredentialStore()
+        let bio = MockBiometricAuthenticator()
+        let lockManager = AppLockManager(
+            biometricService: bio,
+            credentialStore: pinStore,
+            userDefaults: testDefaults
+        )
+
+        try lockManager.saveAppPIN("2468")
+        lockManager.isAppLockEnabled = true
+        lockManager.lockApp()
+        XCTAssertTrue(lockManager.isLocked)
+
+        // Failed attempts 1 and 2 warn without locking out yet
+        let t0 = Date(timeIntervalSince1970: 2_000_000)
+        XCTAssertFalse(lockManager.unlockWithAppPIN("0000", at: t0))
+        XCTAssertEqual(lockManager.failedPINAttempts, 1)
+        XCTAssertFalse(lockManager.isPINLockedOut(at: t0))
+
+        XCTAssertFalse(lockManager.unlockWithAppPIN("0000", at: t0.addingTimeInterval(1)))
+        XCTAssertEqual(lockManager.failedPINAttempts, 2)
+        XCTAssertFalse(lockManager.isPINLockedOut(at: t0.addingTimeInterval(1)))
+
+        // 3rd wrong attempt enforces progressive lockout
+        XCTAssertFalse(lockManager.unlockWithAppPIN("0000", at: t0.addingTimeInterval(2)))
+        XCTAssertEqual(lockManager.failedPINAttempts, 3)
+        XCTAssertTrue(lockManager.isPINLockedOut(at: t0.addingTimeInterval(2)))
+        XCTAssertGreaterThan(lockManager.remainingPINLockoutSeconds(at: t0.addingTimeInterval(2)), 0)
+
+        // Even the real PIN is blocked during cooldown
+        XCTAssertFalse(lockManager.unlockWithAppPIN("2468", at: t0.addingTimeInterval(4)))
+        XCTAssertTrue(lockManager.isLocked)
+
+        // After lockout elapses, correct PIN unlocks and resets failed counter
+        let afterCooldown = t0.addingTimeInterval(20)
+        XCTAssertFalse(lockManager.isPINLockedOut(at: afterCooldown))
+        XCTAssertTrue(lockManager.unlockWithAppPIN("2468", at: afterCooldown))
+        XCTAssertFalse(lockManager.isLocked)
+        XCTAssertEqual(lockManager.failedPINAttempts, 0)
+        XCTAssertNil(lockManager.pinLockoutUntil)
+    }
+
+    func testRemoteJournalRepositoryHandles401Retry403Forbidden429AndValidation() async throws {
+        MockURLProtocol.reset()
+        defer { MockURLProtocol.reset() }
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let session = URLSession(configuration: config)
+        let center = NotificationCenter()
+
+        var currentToken: String? = "initial-jwt"
+        var refreshCount = 0
+        let expiredLock = NSLock()
+        var expiredNotificationCount = 0
+        let observer = center.addObserver(
+            forName: AppConfiguration.authSessionDidExpireNotification,
+            object: nil,
+            queue: nil
+        ) { _ in
+            expiredLock.lock()
+            expiredNotificationCount += 1
+            expiredLock.unlock()
+        }
+        defer { center.removeObserver(observer) }
+
+        let readExpiredCount = {
+            expiredLock.lock()
+            defer { expiredLock.unlock() }
+            return expiredNotificationCount
+        }
+
+        let repo = RemoteJournalRepository(
+            baseURL: URL(string: "https://api.example.com/api/entries")!,
+            reflectionsBaseURL: URL(string: "https://api.example.com/api/reflections")!,
+            session: session,
+            notificationCenter: center,
+            accessTokenProvider: { currentToken },
+            tokenRefreshHandler: {
+                refreshCount += 1
+                currentToken = "refreshed-jwt"
+                return "refreshed-jwt"
+            }
+        )
+
+        let entryJSON = """
+        [
+          {
+            "id": "entry-1",
+            "title": "Evening Check-In",
+            "notes": "Calm evening",
+            "mood": "Calm",
+            "category": "Personal",
+            "journalDate": "2026-06-01",
+            "createdAt": "2026-06-01T18:00:00Z",
+            "updatedAt": "2026-06-01T18:00:00Z",
+            "status": "Published",
+            "isPinned": false,
+            "isFavorite": false,
+            "tags": []
+          }
+        ]
+        """.data(using: .utf8)!
+
+        // 1) 401 -> single refresh -> retry 200 succeeds
+        MockURLProtocol.enqueue { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer initial-jwt")
+            let res = HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (res, Data(#"{"message":"Token expired"}"#.utf8))
+        }
+        MockURLProtocol.enqueue { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer refreshed-jwt")
+            let res = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (res, entryJSON)
+        }
+
+        let entries = try await repo.fetchEntries()
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(readExpiredCount(), 0)
+
+        // 2) 403 Forbidden -> throws .forbidden without triggering refresh or expiry
+        MockURLProtocol.enqueue { request in
+            let res = HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
+            return (res, Data(#"{"message":"Access denied"}"#.utf8))
+        }
+        do {
+            _ = try await repo.fetchEntry(id: "other-users-entry")
+            XCTFail("Expected forbidden error")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .forbidden("Access denied"))
+        }
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(readExpiredCount(), 0)
+
+        // 3) 401 followed by second 401 after refresh -> triggers authSessionDidExpireNotification
+        MockURLProtocol.enqueue { request in
+            let res = HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (res, Data(#"{"message":"Token expired"}"#.utf8))
+        }
+        MockURLProtocol.enqueue { request in
+            let res = HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (res, Data(#"{"message":"Token revoked"}"#.utf8))
+        }
+        do {
+            _ = try await repo.fetchEntry(id: "entry-1")
+            XCTFail("Expected unauthorized error")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .unauthorized("Token revoked"))
+        }
+        XCTAssertEqual(refreshCount, 2)
+        XCTAssertEqual(readExpiredCount(), 1)
+
+        // 4) 429 Rate limit -> throws .rateLimited
+        MockURLProtocol.enqueue { request in
+            let res = HTTPURLResponse(url: request.url!, statusCode: 429, httpVersion: nil, headerFields: nil)!
+            return (res, Data(#"{"message":"Slow down"}"#.utf8))
+        }
+        do {
+            _ = try await repo.fetchReflections()
+            XCTFail("Expected rateLimited error")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .rateLimited("Slow down"))
+        }
+
+        // 5) Path traversal ID rejected before network call
+        let recordedBefore = MockURLProtocol.recordedRequests.count
+        do {
+            _ = try await repo.fetchEntry(id: "../admin")
+            XCTFail("Expected validation error")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .validation("Invalid item identifier."))
+        }
+        XCTAssertEqual(MockURLProtocol.recordedRequests.count, recordedBefore)
+
+        // 6) Offline URLError maps cleanly to .offline
+        MockURLProtocol.enqueue { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        do {
+            _ = try await repo.fetchReflections()
+            XCTFail("Expected offline error")
+        } catch let error as APIError {
+            if case .offline = error {
+                // expected
+            } else {
+                XCTFail("Expected .offline error, got \(error)")
+            }
+        }
     }
 }

@@ -1,7 +1,15 @@
+import CommonCrypto
 import CryptoKit
 import Foundation
 import LocalAuthentication
 import Security
+
+struct PINLockoutState: Codable, Equatable, Sendable {
+    var failedAttempts: Int
+    var lockoutUntil: Date?
+
+    static let clean = PINLockoutState(failedAttempts: 0, lockoutUntil: nil)
+}
 
 /// Abstraction for secure local credential storage (App PIN + authenticated session credentials).
 protocol SecureCredentialStore: Sendable {
@@ -9,6 +17,9 @@ protocol SecureCredentialStore: Sendable {
     func saveAppPIN(_ pin: String) throws
     func verifyAppPIN(_ pin: String) -> Bool
     func clearAppPIN() throws
+    func readPINLockoutState() -> PINLockoutState
+    func savePINLockoutState(_ state: PINLockoutState) throws
+    func clearPINLockoutState() throws
 }
 
 protocol AuthSessionStoring: Sendable {
@@ -46,15 +57,22 @@ enum KeychainError: LocalizedError, Equatable {
     }
 }
 
-/// Keychain-backed credential store for App PINs, JWT tokens, and biometric-protected refresh credentials.
+/// Keychain-backed credential store for App PINs (PBKDF2-HMAC-SHA256), JWT tokens,
+/// PIN lockout state, and biometric-protected refresh credentials.
 ///
 /// Security model:
-/// - Access tokens, refresh tokens, and user profiles are saved with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`
-///   and never written to `UserDefaults`.
+/// - Access tokens, refresh tokens, PIN hashes, and user profiles are saved with
+///   `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` and never written to `UserDefaults`.
+/// - App PINs use 120,000-round PBKDF2-HMAC-SHA256 with a 16-byte random salt.
+/// - Legacy v1 single-round salted SHA-256 hashes are automatically upgraded to PBKDF2 on verification.
 /// - When Face ID session unlock is enabled, the unlock refresh credential is stored separately with
 ///   `SecAccessControlCreateWithFlags(..., .biometryCurrentSet)` so changes to Face ID enrollment automatically
 ///   invalidate the stored biometric token and require password re-authentication.
 final class KeychainService: SecureCredentialStore, AuthSessionStoring, @unchecked Sendable {
+
+    private static let pbkdf2Prefix = Data("PBKDF2SHA256:".utf8)
+    private static let pbkdf2Rounds: UInt32 = 120_000
+    private static let pbkdf2KeyByteCount = 32
 
     private let service: String
     private let encoder = JSONEncoder()
@@ -77,27 +95,59 @@ final class KeychainService: SecureCredentialStore, AuthSessionStoring, @uncheck
         }
 
         let salt = try generateRandomSalt(byteCount: 16)
-        let hash = hashPIN(pin, salt: salt)
+        let hash = try pbkdf2HashPIN(pin, salt: salt)
 
         try storeData(salt, account: AppConfiguration.Keychain.pinSaltAccount)
         try storeData(hash, account: AppConfiguration.Keychain.pinHashAccount)
+        try? clearPINLockoutState()
     }
 
     func verifyAppPIN(_ pin: String) -> Bool {
-        guard
-            let salt = try? readData(account: AppConfiguration.Keychain.pinSaltAccount),
-            let storedHash = try? readData(account: AppConfiguration.Keychain.pinHashAccount)
-        else {
+        guard Self.isValidPINFormat(pin),
+              let salt = try? readData(account: AppConfiguration.Keychain.pinSaltAccount),
+              let storedHash = try? readData(account: AppConfiguration.Keychain.pinHashAccount) else {
             return false
         }
 
-        let candidateHash = hashPIN(pin, salt: salt)
-        return constantTimeEquals(candidateHash, storedHash)
+        if storedHash.starts(with: Self.pbkdf2Prefix) {
+            guard let candidateHash = try? pbkdf2HashPIN(pin, salt: salt) else {
+                return false
+            }
+            return constantTimeEquals(candidateHash, storedHash)
+        }
+
+        // Legacy v1 salted SHA-256 verification with transparent upgrade to PBKDF2-HMAC-SHA256
+        let legacyCandidate = legacySha256PIN(pin, salt: salt)
+        if constantTimeEquals(legacyCandidate, storedHash) {
+            if let upgraded = try? pbkdf2HashPIN(pin, salt: salt) {
+                try? storeData(upgraded, account: AppConfiguration.Keychain.pinHashAccount)
+            }
+            return true
+        }
+        return false
     }
 
     func clearAppPIN() throws {
         try deleteData(account: AppConfiguration.Keychain.pinHashAccount)
         try deleteData(account: AppConfiguration.Keychain.pinSaltAccount)
+        try clearPINLockoutState()
+    }
+
+    func readPINLockoutState() -> PINLockoutState {
+        guard let data = try? readData(account: AppConfiguration.Keychain.pinLockoutStateAccount),
+              let decoded = try? decoder.decode(PINLockoutState.self, from: data) else {
+            return .clean
+        }
+        return decoded
+    }
+
+    func savePINLockoutState(_ state: PINLockoutState) throws {
+        let data = try encoder.encode(state)
+        try storeData(data, account: AppConfiguration.Keychain.pinLockoutStateAccount)
+    }
+
+    func clearPINLockoutState() throws {
+        try deleteData(account: AppConfiguration.Keychain.pinLockoutStateAccount)
     }
 
     static func isValidPINFormat(_ pin: String) -> Bool {
@@ -195,10 +245,7 @@ final class KeychainService: SecureCredentialStore, AuthSessionStoring, @uncheck
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
 
-        if status == errSecItemNotFound {
-            throw KeychainError.biometricCredentialInvalidated
-        }
-        if status == errSecAuthFailed || status == errSecUserCanceled {
+        if status == errSecItemNotFound || status == errSecAuthFailed || status == errSecUserCanceled {
             throw KeychainError.biometricCredentialInvalidated
         }
         guard status == errSecSuccess else {
@@ -237,12 +284,41 @@ final class KeychainService: SecureCredentialStore, AuthSessionStoring, @uncheck
 
     // MARK: - Private Crypto & Keychain Helpers
 
-    private func hashPIN(_ pin: String, salt: Data) -> Data {
+    private func pbkdf2HashPIN(_ pin: String, salt: Data) throws -> Data {
+        let passwordData = Data(pin.utf8)
+        var derivedBytes = [UInt8](repeating: 0, count: Self.pbkdf2KeyByteCount)
+
+        let status = passwordData.withUnsafeBytes { passwordPtr in
+            salt.withUnsafeBytes { saltPtr in
+                CCKeyDerivationPBKDF(
+                    CCPBKDFAlgorithm(kCCPBKDF2),
+                    passwordPtr.bindMemory(to: Int8.self).baseAddress,
+                    passwordData.count,
+                    saltPtr.bindMemory(to: UInt8.self).baseAddress,
+                    salt.count,
+                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                    Self.pbkdf2Rounds,
+                    &derivedBytes,
+                    Self.pbkdf2KeyByteCount
+                )
+            }
+        }
+
+        guard status == kCCSuccess else {
+            throw KeychainError.encodingError
+        }
+
+        var result = Data()
+        result.append(Self.pbkdf2Prefix)
+        result.append(contentsOf: derivedBytes)
+        return result
+    }
+
+    private func legacySha256PIN(_ pin: String, salt: Data) -> Data {
         var input = Data()
         input.append(salt)
         input.append(Data(pin.utf8))
-        let digest = SHA256.hash(data: input)
-        return Data(digest)
+        return Data(SHA256.hash(data: input))
     }
 
     private func generateRandomSalt(byteCount: Int) throws -> Data {

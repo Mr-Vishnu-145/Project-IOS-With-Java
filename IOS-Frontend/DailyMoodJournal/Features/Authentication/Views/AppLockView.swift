@@ -73,7 +73,7 @@ struct AppLockView: View {
                                 .foregroundStyle(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
-                        .disabled(viewModel.pinInput.count < AppConfiguration.minPINLength)
+                        .disabled(viewModel.pinInput.count < AppConfiguration.minPINLength || viewModel.isPINLockedOut)
                         .padding(.horizontal, 40)
                     }
                 }

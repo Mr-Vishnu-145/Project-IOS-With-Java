@@ -23,6 +23,7 @@ final class MemoriesViewModel {
     private(set) var collection: MemoriesCollection = .empty
     private(set) var isLoading: Bool = false
     private(set) var errorMessage: String?
+    private(set) var mutatingEntryIDs: Set<String> = []
 
     private let repository: any JournalRepository
     private let userDefaults: UserDefaults
@@ -74,6 +75,9 @@ final class MemoriesViewModel {
     }
 
     func toggleFavorite(for entry: JournalEntry) async {
+        guard !mutatingEntryIDs.contains(entry.id) else { return }
+        mutatingEntryIDs.insert(entry.id)
+        defer { mutatingEntryIDs.remove(entry.id) }
         errorMessage = nil
         do {
             _ = try await repository.setFavorite(!entry.isFavorite, for: entry.id)

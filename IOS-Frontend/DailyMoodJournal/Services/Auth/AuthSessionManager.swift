@@ -33,6 +33,7 @@ final class AuthSessionManager {
 
     private(set) var authState: AuthSessionState = .restoring
     private(set) var isAuthenticating: Bool = false
+    private(set) var isOfflineSession: Bool = false
     private(set) var biometricUnlockErrorMessage: String?
     private(set) var sessionNoticeMessage: String?
     private(set) var shouldOfferFaceIDSetup: Bool = false
@@ -137,32 +138,32 @@ final class AuthSessionManager {
                 refreshToken: sessionStore.readRefreshToken(),
                 user: liveUser
             )
+            isOfflineSession = false
             authState = .authenticated(user: liveUser)
         } catch let error as AuthError where error.isAuthenticationRejection {
-            // Try rotating with refresh token once before signing user out
-            if let refreshToken = sessionStore.readRefreshToken() {
+            if case .accountSuspended = error {
+                expireSessionToLogin(message: error.localizedDescription)
+                return
+            }
+
+            if sessionStore.readRefreshToken() != nil {
                 do {
-                    let refreshed = try await authService.refresh(refreshToken: refreshToken)
-                    try persistAuthenticatedSession(refreshed, isFreshSignIn: false)
+                    _ = try await refreshAccessTokenForAPI()
                     return
                 } catch let refreshErr as AuthError where refreshErr.isAuthenticationRejection {
-                    expireSessionToLogin(message: refreshErr.localizedDescription)
                     return
                 } catch {
-                    if let cachedUser {
-                        authState = .authenticated(user: cachedUser)
-                    } else {
-                        expireSessionToLogin(message: "Session expired. Please sign in again.")
-                    }
+                    expireSessionToLogin(message: "Your session could not be verified. Please sign in again.")
                     return
                 }
             }
             expireSessionToLogin(message: error.localizedDescription)
         } catch {
-            // Preserve offline capability when network is temporarily unavailable
             if let cachedUser {
+                isOfflineSession = true
                 authState = .authenticated(user: cachedUser)
             } else {
+                isOfflineSession = false
                 authState = .unauthenticated
             }
         }
@@ -223,6 +224,7 @@ final class AuthSessionManager {
 
             do {
                 let refreshed = try await authService.refresh(refreshToken: refreshToken)
+                try Task.checkCancellation()
                 try persistAuthenticatedSession(refreshed, isFreshSignIn: false)
                 guard let newAccess = refreshed.accessToken else {
                     throw AuthError.server("Missing access token in refresh response.")
@@ -251,7 +253,9 @@ final class AuthSessionManager {
 
         googleFirebaseProvider.signOut()
         try? sessionStore.clearAllSessionCredentials()
+        JournalExportService.clearTemporaryExportFiles()
         isBiometricSessionEnabled = false
+        isOfflineSession = false
         shouldOfferFaceIDSetup = false
         biometricUnlockErrorMessage = nil
         sessionNoticeMessage = nil
@@ -317,6 +321,11 @@ final class AuthSessionManager {
     }
 
     func handleSceneDidBecomeActive(lockBehavior: AppLockBehavior, at date: Date = Date()) {
+        if isOfflineSession, case .authenticated = authState {
+            Task { @MainActor [weak self] in
+                await self?.revalidateOfflineSession()
+            }
+        }
         guard isBiometricSessionEnabled, case .authenticated = authState else { return }
         guard let graceSeconds = lockBehavior.gracePeriodSeconds else {
             return
@@ -325,6 +334,15 @@ final class AuthSessionManager {
         if lastTimestamp > 0, (date.timeIntervalSince1970 - lastTimestamp) >= graceSeconds {
             lockCurrentSessionForBiometricEntry()
         }
+    }
+
+    func revalidateOfflineSession() async {
+        guard isOfflineSession,
+              case .authenticated(let cachedUser) = authState,
+              let accessToken = sessionStore.readAccessToken() else {
+            return
+        }
+        await validateAndActivateStoredSession(accessToken: accessToken, cachedUser: cachedUser)
     }
 
     func unlockSessionWithFaceID() async {
@@ -370,8 +388,9 @@ final class AuthSessionManager {
             // Backend revoked session or suspended account
             expireSessionToLogin(message: authError.localizedDescription)
         } catch let authError as AuthError {
-            if case .networkUnavailable = authError, sessionStore.readAccessToken() != nil {
+            if authError.isNetworkCondition, sessionStore.readAccessToken() != nil {
                 // Local biometric succeeded while offline
+                isOfflineSession = true
                 authState = .authenticated(user: user)
             } else {
                 biometricUnlockErrorMessage = authError.localizedDescription
@@ -399,6 +418,15 @@ final class AuthSessionManager {
             throw AuthError.server("Server did not issue a valid access token.")
         }
 
+        let previousUserID = authState.authenticatedUser?.id ?? sessionStore.readCachedUserProfile()?.id
+        let isSwitchingAccount = previousUserID != nil && previousUserID != response.user.id
+        if isSwitchingAccount {
+            WidgetSnapshotStore.save(.empty)
+            JournalExportService.clearTemporaryExportFiles()
+            try? sessionStore.clearBiometricProtectedCredential()
+            isBiometricSessionEnabled = false
+        }
+
         try sessionStore.saveSessionTokens(
             accessToken: accessToken,
             refreshToken: response.refreshToken,
@@ -414,6 +442,7 @@ final class AuthSessionManager {
             shouldOfferFaceIDSetup = !isBiometricSessionEnabled && !dismissed && biometricAvailability.isAvailable
         }
 
+        isOfflineSession = false
         authState = .authenticated(user: response.user)
     }
 
@@ -435,8 +464,14 @@ final class AuthSessionManager {
     }
 
     private func expireSessionToLogin(message: String) {
+        activeRefreshTask?.cancel()
+        activeRefreshTask = nil
+        googleFirebaseProvider.signOut()
         try? sessionStore.clearAllSessionCredentials()
+        JournalExportService.clearTemporaryExportFiles()
+        WidgetSnapshotStore.save(.empty)
         isBiometricSessionEnabled = false
+        isOfflineSession = false
         shouldOfferFaceIDSetup = false
         biometricUnlockErrorMessage = nil
         sessionNoticeMessage = message

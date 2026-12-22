@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Coordinates app-wide local lock state, launch splash transition, and Settings security preferences.
+/// Coordinates app-wide local lock state, launch splash transition, PIN attempt rate-limiting,
+/// and Settings security preferences.
 ///
 /// Authentication concerns are intentionally kept isolated from journal business logic and SwiftData.
 @MainActor
@@ -16,6 +17,8 @@ final class AppLockManager {
     private(set) var statusMessage: String?
     private(set) var showManualFallbackOption: Bool = false
     private(set) var hasAppPIN: Bool = false
+    private(set) var failedPINAttempts: Int = 0
+    private(set) var pinLockoutUntil: Date?
 
     var isAppLockEnabled: Bool {
         didSet {
@@ -58,6 +61,10 @@ final class AppLockManager {
         self.userDefaults = userDefaults
         self.hasAppPIN = credentialStore.hasAppPIN()
 
+        let storedLockout = credentialStore.readPINLockoutState()
+        self.failedPINAttempts = storedLockout.failedAttempts
+        self.pinLockoutUntil = storedLockout.lockoutUntil
+
         self.isAppLockEnabled = userDefaults.bool(forKey: AppConfiguration.StorageKeys.appLockEnabled)
         if userDefaults.object(forKey: AppConfiguration.StorageKeys.biometricUnlockEnabled) == nil {
             self.isBiometricUnlockEnabled = true
@@ -89,6 +96,16 @@ final class AppLockManager {
 
     var canEnableAppLock: Bool {
         biometricAvailability.isAvailable || canUseDevicePasscode || hasAppPIN
+    }
+
+    func remainingPINLockoutSeconds(at date: Date = Date()) -> Int {
+        guard let pinLockoutUntil else { return 0 }
+        let remaining = pinLockoutUntil.timeIntervalSince(date)
+        return remaining > 0 ? Int(ceil(remaining)) : 0
+    }
+
+    func isPINLockedOut(at date: Date = Date()) -> Bool {
+        remainingPINLockoutSeconds(at: date) > 0
     }
 
     // MARK: - Lifecycle
@@ -164,20 +181,42 @@ final class AppLockManager {
     }
 
     @discardableResult
-    func unlockWithAppPIN(_ pin: String) -> Bool {
+    func unlockWithAppPIN(_ pin: String, at now: Date = Date()) -> Bool {
         guard hasAppPIN else {
             statusMessage = "No App PIN is configured."
             return false
         }
+
+        let remaining = remainingPINLockoutSeconds(at: now)
+        if remaining > 0 {
+            statusMessage = "Too many incorrect PIN attempts. Try again in \(remaining)s, or use biometrics or device passcode."
+            showManualFallbackOption = true
+            return false
+        }
+
         if credentialStore.verifyAppPIN(pin) {
+            resetPINLockoutState()
             isLocked = false
             statusMessage = nil
             showManualFallbackOption = false
             return true
-        } else {
-            statusMessage = "Incorrect App PIN. Please try again."
-            return false
         }
+
+        failedPINAttempts += 1
+        let cooldown = Self.lockoutDurationSeconds(forFailedAttempts: failedPINAttempts)
+        if cooldown > 0 {
+            pinLockoutUntil = now.addingTimeInterval(TimeInterval(cooldown))
+            statusMessage = "Too many incorrect App PIN attempts. Please wait \(cooldown)s before trying again, or use biometrics or device passcode."
+        } else {
+            pinLockoutUntil = nil
+            let attemptsBeforeCooldown = max(1, 3 - failedPINAttempts)
+            statusMessage = "Incorrect App PIN. \(attemptsBeforeCooldown) \(attemptsBeforeCooldown == 1 ? "attempt" : "attempts") remaining before temporary lockout."
+        }
+        showManualFallbackOption = true
+        try? credentialStore.savePINLockoutState(
+            PINLockoutState(failedAttempts: failedPINAttempts, lockoutUntil: pinLockoutUntil)
+        )
+        return false
     }
 
     // MARK: - App PIN Management
@@ -185,18 +224,37 @@ final class AppLockManager {
     func saveAppPIN(_ pin: String) throws {
         try credentialStore.saveAppPIN(pin)
         hasAppPIN = credentialStore.hasAppPIN()
+        resetPINLockoutState()
     }
 
     func removeAppPIN() throws {
         try credentialStore.clearAppPIN()
         hasAppPIN = credentialStore.hasAppPIN()
+        resetPINLockoutState()
     }
 
-    // MARK: - Private Mapping
+    // MARK: - Private Helpers
+
+    private static func lockoutDurationSeconds(forFailedAttempts attempts: Int) -> Int {
+        switch attempts {
+        case ..<3: return 0
+        case 3: return 15
+        case 4: return 30
+        case 5...6: return 60
+        default: return 300
+        }
+    }
+
+    private func resetPINLockoutState() {
+        failedPINAttempts = 0
+        pinLockoutUntil = nil
+        try? credentialStore.clearPINLockoutState()
+    }
 
     private func handleAuthResult(_ result: BiometricAuthResult) {
         switch result {
         case .authenticated:
+            resetPINLockoutState()
             isLocked = false
             statusMessage = nil
             showManualFallbackOption = false

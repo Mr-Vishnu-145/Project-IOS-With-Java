@@ -19,8 +19,8 @@ enum AppConfiguration {
         apiBaseURL.deletingLastPathComponent().appendingPathComponent("auth")
     }
 
-    /// Relative path under `authBaseURL` for Firebase ID token exchange once implemented on the backend (e.g. `"firebase"`).
-    static let firebaseAuthEndpointPath: String? = nil
+    /// Relative path under `authBaseURL` for Firebase ID token exchange (`POST /api/auth/firebase`).
+    static let firebaseAuthEndpointPath: String? = "firebase"
 
     /// Base URL for published Calm Corner & Prompt content feeds.
     static var publicContentBaseURL: URL {
@@ -77,6 +77,7 @@ enum AppConfiguration {
         static let service = "com.dailymoodjournal.javaclient.keychain"
         static let pinHashAccount = "app_pin_hash_v1"
         static let pinSaltAccount = "app_pin_salt_v1"
+        static let pinLockoutStateAccount = "app_pin_lockout_state_v1"
         static let accessTokenAccount = "auth_access_token_v1"
         static let refreshTokenAccount = "auth_refresh_token_v1"
         static let biometricRefreshTokenAccount = "auth_biometric_refresh_token_v1"

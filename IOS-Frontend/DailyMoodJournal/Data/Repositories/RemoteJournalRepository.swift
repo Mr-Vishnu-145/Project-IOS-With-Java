@@ -1,7 +1,15 @@
 import Foundation
 
-enum APIError: LocalizedError {
+enum APIError: LocalizedError, Equatable {
     case invalidURL
+    case validation(String)
+    case unauthorized(String)
+    case forbidden(String)
+    case notFound(String)
+    case conflict(String)
+    case rateLimited(String)
+    case offline(String)
+    case timeout(String)
     case serverError(String)
     case decodingError(String)
 
@@ -9,7 +17,15 @@ enum APIError: LocalizedError {
         switch self {
         case .invalidURL:
             return "Invalid backend server URL."
-        case .serverError(let message):
+        case .validation(let message),
+             .unauthorized(let message),
+             .forbidden(let message),
+             .notFound(let message),
+             .conflict(let message),
+             .rateLimited(let message),
+             .offline(let message),
+             .timeout(let message),
+             .serverError(let message):
             return message
         case .decodingError(let reason):
             return "Failed to parse server response: \(reason)"
@@ -124,7 +140,8 @@ final class RemoteJournalRepository: JournalRepository {
     }
 
     func fetchEntry(id: String) async throws -> JournalEntry {
-        let url = baseURL.appendingPathComponent(id)
+        let safeID = try validateResourceID(id)
+        let url = baseURL.appendingPathComponent(safeID)
         return try await perform(URLRequest(url: url), decode: JournalEntry.self)
     }
 
@@ -213,6 +230,7 @@ final class RemoteJournalRepository: JournalRepository {
         promptQuestion: String? = nil,
         tags: [String] = []
     ) async throws -> JournalEntry {
+        let safeID = try validateResourceID(id)
         let payload = JournalEntryPayload(
             title: title,
             notes: notes,
@@ -226,7 +244,7 @@ final class RemoteJournalRepository: JournalRepository {
             promptQuestion: promptQuestion,
             tags: tags
         )
-        var request = URLRequest(url: baseURL.appendingPathComponent(id))
+        var request = URLRequest(url: baseURL.appendingPathComponent(safeID))
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try encoder.encode(payload)
@@ -238,7 +256,8 @@ final class RemoteJournalRepository: JournalRepository {
 
     @discardableResult
     func setPinned(_ isPinned: Bool, for id: String) async throws -> JournalEntry {
-        var request = URLRequest(url: baseURL.appendingPathComponent(id).appendingPathComponent("pin"))
+        let safeID = try validateResourceID(id)
+        var request = URLRequest(url: baseURL.appendingPathComponent(safeID).appendingPathComponent("pin"))
         request.httpMethod = "PATCH"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["pinned": isPinned])
@@ -250,7 +269,8 @@ final class RemoteJournalRepository: JournalRepository {
 
     @discardableResult
     func setFavorite(_ isFavorite: Bool, for id: String) async throws -> JournalEntry {
-        var request = URLRequest(url: baseURL.appendingPathComponent(id).appendingPathComponent("favorite"))
+        let safeID = try validateResourceID(id)
+        var request = URLRequest(url: baseURL.appendingPathComponent(safeID).appendingPathComponent("favorite"))
         request.httpMethod = "PATCH"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["favorite": isFavorite])
@@ -262,7 +282,8 @@ final class RemoteJournalRepository: JournalRepository {
 
     @discardableResult
     func updateStatus(_ status: EntryStatus, for id: String) async throws -> JournalEntry {
-        var request = URLRequest(url: baseURL.appendingPathComponent(id).appendingPathComponent("status"))
+        let safeID = try validateResourceID(id)
+        var request = URLRequest(url: baseURL.appendingPathComponent(safeID).appendingPathComponent("status"))
         request.httpMethod = "PATCH"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["status": status.rawValue])
@@ -273,7 +294,8 @@ final class RemoteJournalRepository: JournalRepository {
     }
 
     func deleteEntry(id: String) async throws {
-        var request = URLRequest(url: baseURL.appendingPathComponent(id))
+        let safeID = try validateResourceID(id)
+        var request = URLRequest(url: baseURL.appendingPathComponent(safeID))
         request.httpMethod = "DELETE"
         try await performNoContent(request)
         notifyDataChanged()
@@ -311,7 +333,8 @@ final class RemoteJournalRepository: JournalRepository {
 
     @discardableResult
     func updateReflection(id: String, payload: ReflectionResponsePayload) async throws -> ReflectionResponse {
-        var request = URLRequest(url: reflectionsBaseURL.appendingPathComponent(id))
+        let safeID = try validateResourceID(id)
+        var request = URLRequest(url: reflectionsBaseURL.appendingPathComponent(safeID))
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try encoder.encode(payload)
@@ -321,7 +344,8 @@ final class RemoteJournalRepository: JournalRepository {
     }
 
     func deleteReflection(id: String) async throws {
-        var request = URLRequest(url: reflectionsBaseURL.appendingPathComponent(id))
+        let safeID = try validateResourceID(id)
+        var request = URLRequest(url: reflectionsBaseURL.appendingPathComponent(safeID))
         request.httpMethod = "DELETE"
         try await performNoContent(request)
         notifyReflectionChanged()
@@ -329,7 +353,9 @@ final class RemoteJournalRepository: JournalRepository {
 
     @discardableResult
     func attachReflection(id: String, toEntryId entryId: String) async throws -> JournalEntry {
-        let url = reflectionsBaseURL.appendingPathComponent(id).appendingPathComponent("attach").appendingPathComponent(entryId)
+        let safeID = try validateResourceID(id)
+        let safeEntryID = try validateResourceID(entryId)
+        let url = reflectionsBaseURL.appendingPathComponent(safeID).appendingPathComponent("attach").appendingPathComponent(safeEntryID)
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         let updated = try await perform(request, decode: JournalEntry.self)
@@ -340,7 +366,8 @@ final class RemoteJournalRepository: JournalRepository {
 
     @discardableResult
     func promoteReflectionToJournal(id: String) async throws -> JournalEntry {
-        let url = reflectionsBaseURL.appendingPathComponent(id).appendingPathComponent("promote")
+        let safeID = try validateResourceID(id)
+        let url = reflectionsBaseURL.appendingPathComponent(safeID).appendingPathComponent("promote")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         let created = try await perform(request, decode: JournalEntry.self)
@@ -352,6 +379,9 @@ final class RemoteJournalRepository: JournalRepository {
     // MARK: - Widget Snapshot Sync
 
     private func syncWidgetSnapshot(entries: [JournalEntry]) {
+        guard let token = accessTokenProvider?(), !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
         let defaults = UserDefaults.standard
         let goal = defaults.object(forKey: AppConfiguration.StorageKeys.weeklyGoalTarget) as? Int ?? AppConfiguration.defaultWeeklyGoal
         let hideSensitive = defaults.bool(forKey: AppConfiguration.StorageKeys.hideSensitiveWidgetContent)
@@ -370,13 +400,21 @@ final class RemoteJournalRepository: JournalRepository {
 
     // MARK: - HTTP Helpers
 
+    private func validateResourceID(_ id: String) throws -> String {
+        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.contains("/"), !trimmed.contains("..") else {
+            throw APIError.validation("Invalid item identifier.")
+        }
+        return trimmed
+    }
+
     private func perform<T: Decodable>(_ request: URLRequest, decode type: T.Type) async throws -> T {
         let (data, response) = try await executeWithAuth(request)
         try validateHTTPResponse(response, data: data)
         do {
             return try decoder.decode(type, from: data)
         } catch {
-            throw APIError.decodingError(error.localizedDescription)
+            throw APIError.decodingError("The server returned data in an unexpected format.")
         }
     }
 
@@ -387,26 +425,62 @@ final class RemoteJournalRepository: JournalRepository {
 
     private func executeWithAuth(_ original: URLRequest) async throws -> (Data, URLResponse) {
         var authorized = original
-        if let token = accessTokenProvider?(), !token.isEmpty {
-            authorized.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        authorized.timeoutInterval = 20
+
+        guard let token = accessTokenProvider?(),
+              !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
+            throw APIError.unauthorized("Your session has expired. Please sign in again.")
         }
-        let (data, response) = try await session.data(for: authorized)
+        authorized.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+        let (data, response) = try await sendRequest(authorized)
 
         if let http = response as? HTTPURLResponse, http.statusCode == 401 {
-            if let refreshHandler = tokenRefreshHandler {
-                do {
-                    let newToken = try await refreshHandler()
-                    var retried = original
-                    retried.setValue("Bearer \(newToken)", forHTTPHeaderField: "Authorization")
-                    return try await session.data(for: retried)
-                } catch {
-                    notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
-                }
-            } else {
+            guard let refreshHandler = tokenRefreshHandler else {
+                notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
+                return (data, response)
+            }
+
+            let newToken: String
+            do {
+                newToken = try await refreshHandler()
+            } catch let authError as AuthError where authError.isNetworkCondition {
+                throw APIError.offline(authError.localizedDescription)
+            } catch {
+                notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
+                return (data, response)
+            }
+
+            var retried = original
+            retried.timeoutInterval = 20
+            retried.setValue("Bearer \(newToken)", forHTTPHeaderField: "Authorization")
+            let (retryData, retryResponse) = try await sendRequest(retried)
+            if let retryHTTP = retryResponse as? HTTPURLResponse, retryHTTP.statusCode == 401 {
                 notificationCenter.post(name: AppConfiguration.authSessionDidExpireNotification, object: nil)
             }
+            return (retryData, retryResponse)
         }
         return (data, response)
+    }
+
+    private func sendRequest(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        do {
+            return try await session.data(for: request)
+        } catch let urlError as URLError {
+            switch urlError.code {
+            case .timedOut:
+                throw APIError.timeout("The request timed out. Please try again.")
+            case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
+                throw APIError.offline("You appear to be offline. Please check your internet connection.")
+            default:
+                throw APIError.offline("Unable to reach the server. Please try again.")
+            }
+        } catch let apiError as APIError {
+            throw apiError
+        } catch {
+            throw APIError.offline("Unable to reach the server. Please try again.")
+        }
     }
 
     private func validateHTTPResponse(_ response: URLResponse, data: Data) throws {
@@ -414,11 +488,27 @@ final class RemoteJournalRepository: JournalRepository {
             throw APIError.serverError("Invalid response from server.")
         }
         guard (200...299).contains(http.statusCode) else {
-            if let parsed = try? decoder.decode(ServerErrorPayload.self, from: data),
-               let message = parsed.message ?? parsed.error {
-                throw APIError.serverError(message)
+            let parsed = try? decoder.decode(ServerErrorPayload.self, from: data)
+            let serverMessage = parsed?.message ?? parsed?.error
+
+            switch http.statusCode {
+            case 400:
+                throw APIError.validation(serverMessage ?? "Please check your input and try again.")
+            case 401:
+                throw APIError.unauthorized(serverMessage ?? "Your session has expired. Please sign in again.")
+            case 403:
+                throw APIError.forbidden(serverMessage ?? "You do not have permission to access this resource.")
+            case 404:
+                throw APIError.notFound(serverMessage ?? "The requested item could not be found.")
+            case 409:
+                throw APIError.conflict(serverMessage ?? "This action conflicts with the current item state.")
+            case 429:
+                throw APIError.rateLimited(serverMessage ?? "Too many requests. Please wait a moment and try again.")
+            case 500...599:
+                throw APIError.serverError("A server error occurred (\(http.statusCode)). Please try again later.")
+            default:
+                throw APIError.serverError(serverMessage ?? "Request failed (\(http.statusCode)). Please try again.")
             }
-            throw APIError.serverError("Server returned status \(http.statusCode).")
         }
     }
 

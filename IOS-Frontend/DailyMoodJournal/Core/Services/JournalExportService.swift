@@ -71,6 +71,20 @@ enum JournalExportService {
         }
     }
 
+    static func clearTemporaryExportFiles(in directory: URL? = nil) {
+        let targetDir = directory ?? FileManager.default.temporaryDirectory
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: targetDir,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            return
+        }
+        for url in urls where url.lastPathComponent.hasPrefix("DailyMoodJournal_Export_") {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     static func makeJSONData(entries: [JournalEntry]) throws -> Data {
         let package = JournalExportPackage(
             exportedAt: Date(),

@@ -82,6 +82,7 @@ final class ReflectionPromptsViewModel {
     }
 
     func saveReflection() async {
+        guard !isSaving else { return }
         let trimmed = responseText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             errorMessage = "Please write a brief reflection before saving."
@@ -139,6 +140,9 @@ final class ReflectionPromptsViewModel {
     }
 
     func deleteReflection(_ reflection: ReflectionResponse) async {
+        guard !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
         errorMessage = nil
         statusMessage = nil
         do {
@@ -154,6 +158,9 @@ final class ReflectionPromptsViewModel {
     }
 
     func promoteToJournalEntry(_ reflection: ReflectionResponse) async {
+        guard !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
         errorMessage = nil
         statusMessage = nil
         do {
@@ -166,6 +173,9 @@ final class ReflectionPromptsViewModel {
     }
 
     func attachReflection(_ reflection: ReflectionResponse, toEntry entry: JournalEntry) async {
+        guard !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
         errorMessage = nil
         statusMessage = nil
         do {

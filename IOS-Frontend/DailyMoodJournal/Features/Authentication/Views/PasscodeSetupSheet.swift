@@ -29,7 +29,7 @@ struct PasscodeSetupSheet: View {
                 } header: {
                     Text("App PIN")
                 } footer: {
-                    Text("Your PIN is salted and hashed before being saved in the iOS Keychain. It is never stored in plain text.")
+                    Text("Your PIN is hardened with PBKDF2-HMAC-SHA256 and a random salt before being saved in the iOS Keychain. It is never stored in plain text.")
                 }
 
                 if let errorMessage {

@@ -20,6 +20,7 @@ final class LoginViewModel {
     }
 
     func submit() async -> Bool {
+        guard !isSubmitting else { return false }
         emailError = nil
         passwordError = nil
         serverErrorMessage = nil
@@ -50,6 +51,7 @@ final class LoginViewModel {
     }
 
     func signInWithGoogle() async -> Bool {
+        guard !isSubmitting else { return false }
         emailError = nil
         passwordError = nil
         serverErrorMessage = nil
@@ -101,6 +103,7 @@ final class SignupViewModel {
     }
 
     func submit() async -> Bool {
+        guard !isSubmitting else { return false }
         nameError = nil
         emailError = nil
         passwordError = nil
@@ -169,8 +172,10 @@ final class PasswordRecoveryViewModel {
     private(set) var errorMessage: String?
     private(set) var successMessage: String?
     private(set) var didCompleteReset: Bool = false
+    private(set) var lastResetRequestDate: Date?
 
     private let authService: any AuthServicing
+    private let resendCooldownSeconds: TimeInterval = 30
 
     init(authService: any AuthServicing = RemoteAuthService(), initialEmail: String = "") {
         self.authService = authService
@@ -181,9 +186,22 @@ final class PasswordRecoveryViewModel {
         AuthValidation.assessPassword(newPassword)
     }
 
-    func requestResetEmail() async -> Bool {
+    func remainingCooldownSeconds(at date: Date = Date()) -> Int {
+        guard let lastResetRequestDate else { return 0 }
+        let remaining = Int(ceil(resendCooldownSeconds - date.timeIntervalSince(lastResetRequestDate)))
+        return max(0, remaining)
+    }
+
+    func requestResetEmail(at date: Date = Date()) async -> Bool {
+        guard !isSubmitting else { return false }
         errorMessage = nil
         successMessage = nil
+
+        let waitSeconds = remainingCooldownSeconds(at: date)
+        if waitSeconds > 0 {
+            errorMessage = "Please wait \(waitSeconds) seconds before requesting another reset email."
+            return false
+        }
 
         let trimmed = AuthValidation.normalizedEmail(email)
         guard AuthValidation.isValidEmail(trimmed) else {
@@ -196,6 +214,7 @@ final class PasswordRecoveryViewModel {
 
         do {
             let message = try await authService.forgotPassword(email: trimmed)
+            lastResetRequestDate = date
             successMessage = message
             return true
         } catch {
@@ -205,6 +224,7 @@ final class PasswordRecoveryViewModel {
     }
 
     func submitNewPassword() async -> Bool {
+        guard !isSubmitting else { return false }
         errorMessage = nil
         successMessage = nil
 
@@ -229,6 +249,7 @@ final class PasswordRecoveryViewModel {
 
         do {
             let message = try await authService.resetPassword(token: trimmedToken, newPassword: newPassword)
+            resetToken = ""
             newPassword = ""
             confirmPassword = ""
             didCompleteReset = true

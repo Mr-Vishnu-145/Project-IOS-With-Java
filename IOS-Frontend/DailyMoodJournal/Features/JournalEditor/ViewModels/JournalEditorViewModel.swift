@@ -133,7 +133,7 @@ final class JournalEditorViewModel {
 
     @discardableResult
     func save(overrideStatus: EntryStatus? = nil) async -> Bool {
-        guard !isSaving else { return false }
+        guard !isSaving, !didSaveSuccessfully else { return false }
         validationErrorMessage = nil
         saveErrorMessage = nil
         successMessage = nil

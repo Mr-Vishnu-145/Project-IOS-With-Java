@@ -27,7 +27,7 @@ struct PrivacyInfoView: View {
                 infoCard(
                     title: "Optional App PIN & Keychain",
                     systemImage: "key.fill",
-                    bodyText: "If you create an optional App PIN, a cryptographically random 16-byte salt is generated and only the salted SHA-256 hash is stored in the iOS Keychain. No PIN or password is ever hardcoded."
+                    bodyText: "If you create an optional App PIN, a cryptographically random 16-byte salt is generated and the PIN is derived with 120,000-round PBKDF2-HMAC-SHA256 before saving to the iOS Keychain with failed-attempt lockout protection. For strongest device security, iOS Face ID / Touch ID and your device passcode remain prioritized."
                 )
             }
             .padding()

@@ -45,6 +45,14 @@ final class AppLockViewModel {
         appLockManager.showManualFallbackOption
     }
 
+    var isPINLockedOut: Bool {
+        appLockManager.isPINLockedOut()
+    }
+
+    var remainingPINLockoutSeconds: Int {
+        appLockManager.remainingPINLockoutSeconds()
+    }
+
     func attemptBiometricUnlock() async {
         await appLockManager.unlockWithBiometrics()
     }
