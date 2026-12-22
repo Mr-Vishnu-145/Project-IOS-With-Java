@@ -7,6 +7,7 @@ import com.dailymoodjournal.dto.MemoriesResponse;
 import com.dailymoodjournal.dto.MoodCountDto;
 import com.dailymoodjournal.dto.StreakStatsResponse;
 import com.dailymoodjournal.exception.ResourceNotFoundException;
+import com.dailymoodjournal.exception.UnauthorizedException;
 import com.dailymoodjournal.exception.ValidationException;
 import com.dailymoodjournal.model.EntryStatus;
 import com.dailymoodjournal.model.JournalCategory;
@@ -421,13 +422,20 @@ public class JournalService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.dailymoodjournal.security.CurrentUserProvider currentUserProvider;
 
+    @org.springframework.beans.factory.annotation.Value("${app.security.allow-legacy-public-entries:false}")
+    private boolean allowLegacyPublicEntries = false;
+
     private String resolveCurrentOwnerIdOrNull() {
-        if (currentUserProvider == null) {
+        java.util.Optional<String> ownerId = currentUserProvider != null
+                ? currentUserProvider.getCurrentUser().map(com.dailymoodjournal.security.AuthenticatedUser::userId)
+                : java.util.Optional.empty();
+        if (ownerId.isPresent()) {
+            return ownerId.get();
+        }
+        if (allowLegacyPublicEntries) {
             return null;
         }
-        return currentUserProvider.getCurrentUser()
-                .map(com.dailymoodjournal.security.AuthenticatedUser::userId)
-                .orElse(null);
+        throw new UnauthorizedException("Authentication is required to access private journal entries.");
     }
 
     private JournalEntry findOwnedEntryOrThrow(String id) {

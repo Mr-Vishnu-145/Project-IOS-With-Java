@@ -28,3 +28,14 @@ Standalone React + Vite + Tailwind CSS administration web console connected dire
    ```bash
    npm run build
    ```
+
+## Deploying to Vercel
+
+- **Root Directory:** `Admin-Panel`
+- **Framework Preset:** `Vite`
+- **Install Command:** `npm ci`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Required Environment Variable:** `VITE_API_BASE_URL=https://project-ios-with-java.onrender.com/api`
+- **SPA Routing & Headers:** Configured in `vercel.json` so direct page loads and browser refreshes on `/dashboard`, `/users`, `/login`, etc. rewrite cleanly to `/index.html`.
+- **Backend CORS:** On Render, set `APP_CORS_ALLOWED_ORIGINS` to your deployed Vercel origin (e.g. `https://project-ios-with-java-admin-panel.vercel.app`, with no trailing slash or path).

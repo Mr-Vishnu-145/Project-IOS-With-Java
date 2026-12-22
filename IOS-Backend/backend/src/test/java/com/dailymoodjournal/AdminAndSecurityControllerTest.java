@@ -379,10 +379,17 @@ class AdminAndSecurityControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultWeeklyGoal", is(4)));
 
+        mockMvc.perform(get("/api/admin/settings")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedBy", is("admin@dailymood.test")));
+
         mockMvc.perform(get("/api/content/config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultWeeklyGoal", is(4)))
-                .andExpect(jsonPath("$.maintenanceBanner", is("Welcome to calm reflection.")));
+                .andExpect(jsonPath("$.maintenanceBanner", is("Welcome to calm reflection.")))
+                .andExpect(jsonPath("$.updatedBy").doesNotExist())
+                .andExpect(content().string(not(containsString("admin@dailymood.test"))));
     }
 
     private String registerUser(String email, String name) throws Exception {

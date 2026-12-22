@@ -2,6 +2,7 @@ package com.dailymoodjournal.service;
 
 import com.dailymoodjournal.dto.AppGlobalSettingsDto;
 import com.dailymoodjournal.dto.AppGlobalSettingsRequest;
+import com.dailymoodjournal.dto.PublicAppConfigDto;
 import com.dailymoodjournal.exception.ValidationException;
 import com.dailymoodjournal.model.AppGlobalSettings;
 import com.dailymoodjournal.repository.AppGlobalSettingsRepository;
@@ -30,6 +31,13 @@ public class AdminSettingsService {
         AppGlobalSettings entity = settingsRepository.findById(AppGlobalSettings.DEFAULT_ID)
                 .orElseGet(AppGlobalSettings::createDefault);
         return AppGlobalSettingsDto.fromEntity(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public PublicAppConfigDto getPublicConfig() {
+        AppGlobalSettings entity = settingsRepository.findById(AppGlobalSettings.DEFAULT_ID)
+                .orElseGet(AppGlobalSettings::createDefault);
+        return PublicAppConfigDto.fromEntity(entity);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

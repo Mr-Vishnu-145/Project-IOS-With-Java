@@ -166,6 +166,9 @@ public class SchemaCompatibilityConfig {
             if (!userCols.containsKey("profile_image_url")) {
                 statements.add("ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_image_url VARCHAR(512)");
             }
+            if (!userCols.containsKey("token_version")) {
+                statements.add("ALTER TABLE app_users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0");
+            }
             if (Boolean.FALSE.equals(userCols.get("email"))) {
                 statements.add(isH2
                         ? "ALTER TABLE app_users ALTER COLUMN email SET NULL"

@@ -1,17 +1,26 @@
 package com.dailymoodjournal;
 
 import com.dailymoodjournal.config.SchemaCompatibilityConfig;
+import com.dailymoodjournal.exception.UnauthorizedException;
+import com.dailymoodjournal.model.AppUser;
+import com.dailymoodjournal.model.PasswordResetToken;
 import com.dailymoodjournal.repository.JournalEntryRepository;
+import com.dailymoodjournal.repository.PasswordResetTokenRepository;
 import com.dailymoodjournal.repository.ReflectionResponseRepository;
 import com.dailymoodjournal.repository.RefreshTokenRepository;
 import com.dailymoodjournal.repository.RevokedTokenRepository;
 import com.dailymoodjournal.repository.AppUserRepository;
 import com.dailymoodjournal.security.AuthRateLimitService;
+import com.dailymoodjournal.security.TokenHashingService;
+import com.dailymoodjournal.service.JournalService;
+import com.dailymoodjournal.service.ReflectionPromptService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.Connection;
 import java.sql.Statement;
+import java.time.Instant;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.InitializingBean;
@@ -21,6 +30,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -59,9 +69,23 @@ class StrictAuthEnforcementTest {
     @Autowired
     private AuthRateLimitService rateLimitService;
 
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
+    private TokenHashingService tokenHashingService;
+
+    @Autowired
+    private JournalService journalService;
+
+    @Autowired
+    private ReflectionPromptService reflectionPromptService;
+
     @BeforeEach
     void setup() {
+        SecurityContextHolder.clearContext();
         rateLimitService.configureForTest(100, 60);
+        passwordResetTokenRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         revokedTokenRepository.deleteAll();
         reflectionRepository.deleteAll();
@@ -169,5 +193,61 @@ class StrictAuthEnforcementTest {
             org.junit.jupiter.api.Assertions.assertTrue(rs.next());
             org.junit.jupiter.api.Assertions.assertFalse(rs.getBoolean("is_favorite"));
         }
+    }
+
+    @Test
+    void passwordResetImmediatelyInvalidatesActiveAccessJwtAndServiceRejectsMissingAuth() throws Exception {
+        // Unauthenticated direct service invocations must fail when allow-legacy-public-entries=false
+        SecurityContextHolder.clearContext();
+        Assertions.assertThrows(UnauthorizedException.class,
+                () -> journalService.findEntries(null, null, null, null, null, null, null, null));
+        Assertions.assertThrows(UnauthorizedException.class,
+                () -> reflectionPromptService.findAll(null));
+
+        // Sign up user and obtain active JWT
+        MvcResult signupResult = mockMvc.perform(post("/api/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "reset.jwt.test@dailymood.test",
+                                  "displayName": "Reset Test",
+                                  "password": "StrongUser123!"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        JsonNode authJson = objectMapper.readTree(signupResult.getResponse().getContentAsString());
+        String oldAccessToken = authJson.get("accessToken").asText();
+        String oldRefreshToken = authJson.get("refreshToken").asText();
+        AppUser user = userRepository.findByEmailIgnoreCase("reset.jwt.test@dailymood.test").orElseThrow();
+
+        // Issue a password reset token and reset password
+        String rawResetToken = "reset-secret-token-value-123";
+        passwordResetTokenRepository.save(new PasswordResetToken(
+                user.getId(),
+                tokenHashingService.sha256Hex(rawResetToken),
+                Instant.now().plusSeconds(600)
+        ));
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "token": "%s",
+                                  "newPassword": "NewStrongPassword456!"
+                                }
+                                """.formatted(rawResetToken)))
+                .andExpect(status().isOk());
+
+        // Pre-reset access JWT and refresh token are both rejected immediately
+        mockMvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + oldAccessToken))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + oldRefreshToken + "\"}"))
+                .andExpect(status().isUnauthorized());
     }
 }

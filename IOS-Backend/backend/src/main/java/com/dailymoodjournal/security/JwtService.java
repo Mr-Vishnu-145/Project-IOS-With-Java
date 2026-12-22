@@ -82,6 +82,7 @@ public class JwtService {
             payload.put("email", user.getEmail() != null ? user.getEmail() : "");
             payload.put("displayName", user.getDisplayName());
             payload.put("role", user.getRole().name());
+            payload.put("ver", user.getTokenVersion());
             payload.put("jti", tokenId);
             payload.put("iat", now.getEpochSecond());
             payload.put("exp", expiresAt.getEpochSecond());
@@ -125,6 +126,7 @@ public class JwtService {
             String displayName = claims.path("displayName").asText("");
             String roleStr = claims.path("role").asText("");
             String tokenId = claims.path("jti").asText("");
+            int tokenVersion = claims.path("ver").asInt(0);
             if (userId.isBlank() || roleStr.isBlank() || tokenId.isBlank()) {
                 return Optional.empty();
             }
@@ -135,6 +137,7 @@ public class JwtService {
                     displayName,
                     Role.valueOf(roleStr),
                     tokenId,
+                    tokenVersion,
                     iatEpoch > 0L ? Instant.ofEpochSecond(iatEpoch) : null,
                     Instant.ofEpochSecond(expEpoch)));
         } catch (Exception ex) {
@@ -161,6 +164,7 @@ public class JwtService {
             String displayName,
             Role role,
             String tokenId,
+            int tokenVersion,
             Instant issuedAt,
             Instant expiresAt) {
         public JwtClaims(
@@ -169,8 +173,19 @@ public class JwtService {
                 String displayName,
                 Role role,
                 String tokenId,
+                Instant issuedAt,
                 Instant expiresAt) {
-            this(userId, email, displayName, role, tokenId, null, expiresAt);
+            this(userId, email, displayName, role, tokenId, 0, issuedAt, expiresAt);
+        }
+
+        public JwtClaims(
+                String userId,
+                String email,
+                String displayName,
+                Role role,
+                String tokenId,
+                Instant expiresAt) {
+            this(userId, email, displayName, role, tokenId, 0, null, expiresAt);
         }
     }
 }

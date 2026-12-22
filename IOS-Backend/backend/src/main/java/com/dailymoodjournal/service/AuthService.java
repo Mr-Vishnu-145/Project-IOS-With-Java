@@ -535,6 +535,7 @@ public class AuthService {
         passwordResetTokenRepository.invalidateUnusedForUser(user.getId(), now);
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.incrementTokenVersion();
         user.setUpdatedAt(now);
         userRepository.save(user);
 

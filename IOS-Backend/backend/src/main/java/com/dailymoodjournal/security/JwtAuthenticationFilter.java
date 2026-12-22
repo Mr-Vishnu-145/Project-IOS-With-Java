@@ -72,10 +72,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Optional<JwtService.JwtClaims> maybeClaims = jwtService.parseAndValidate(token);
             if (maybeClaims.isPresent()) {
                 JwtService.JwtClaims claims = maybeClaims.get();
-                Optional<AppUser> maybeUser = appUserRepository.findByIdAndStatusIfTokenNotRevoked(
+                Optional<AppUser> maybeUser = appUserRepository.findByIdAndStatusAndTokenVersionIfNotRevoked(
                         claims.userId(),
                         AccountStatus.ACTIVE,
-                        claims.tokenId()
+                        claims.tokenId(),
+                        claims.tokenVersion()
                 );
 
                 if (maybeUser.isPresent()) {

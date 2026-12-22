@@ -4,6 +4,7 @@ import com.dailymoodjournal.dto.JournalEntryResponse;
 import com.dailymoodjournal.dto.ReflectionResponseDto;
 import com.dailymoodjournal.dto.ReflectionResponseRequest;
 import com.dailymoodjournal.exception.ResourceNotFoundException;
+import com.dailymoodjournal.exception.UnauthorizedException;
 import com.dailymoodjournal.exception.ValidationException;
 import com.dailymoodjournal.model.EntryStatus;
 import com.dailymoodjournal.model.JournalCategory;
@@ -33,6 +34,9 @@ public class ReflectionPromptService {
 
     @Autowired(required = false)
     private CurrentUserProvider currentUserProvider;
+
+    @org.springframework.beans.factory.annotation.Value("${app.security.allow-legacy-public-entries:false}")
+    private boolean allowLegacyPublicEntries = false;
 
     public ReflectionPromptService(
             ReflectionResponseRepository reflectionRepository,
@@ -157,12 +161,16 @@ public class ReflectionPromptService {
     }
 
     private String resolveCurrentOwnerIdOrNull() {
-        if (currentUserProvider == null) {
+        Optional<String> ownerId = currentUserProvider != null
+                ? currentUserProvider.getCurrentUser().map(AuthenticatedUser::userId)
+                : Optional.empty();
+        if (ownerId.isPresent()) {
+            return ownerId.get();
+        }
+        if (allowLegacyPublicEntries) {
             return null;
         }
-        return currentUserProvider.getCurrentUser()
-                .map(AuthenticatedUser::userId)
-                .orElse(null);
+        throw new UnauthorizedException("Authentication is required to access private reflections.");
     }
 
     private ReflectionResponse findOwnedReflectionOrThrow(String id, String ownerId) {

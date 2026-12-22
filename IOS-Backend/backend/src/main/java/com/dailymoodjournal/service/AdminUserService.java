@@ -122,6 +122,7 @@ public class AdminUserService {
             target.setStatusReason(null);
         } else {
             target.setStatusReason((reason != null && !reason.isEmpty()) ? reason : "Suspended by administrator");
+            target.incrementTokenVersion();
             refreshTokenRepository.revokeAllActiveForUser(target.getId(), now);
         }
         target.setUpdatedAt(now);

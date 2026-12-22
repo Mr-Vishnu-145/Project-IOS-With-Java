@@ -25,6 +25,22 @@ public interface AppUserRepository extends JpaRepository<AppUser, String>, JpaSp
             SELECT u FROM AppUser u
             WHERE u.id = :userId
               AND u.status = :requiredStatus
+              AND u.tokenVersion = :tokenVersion
+              AND NOT EXISTS (
+                  SELECT 1 FROM RevokedToken rt WHERE rt.tokenId = :tokenId
+              )
+            """)
+    Optional<AppUser> findByIdAndStatusAndTokenVersionIfNotRevoked(
+            @Param("userId") String userId,
+            @Param("requiredStatus") AccountStatus requiredStatus,
+            @Param("tokenId") String tokenId,
+            @Param("tokenVersion") int tokenVersion
+    );
+
+    @Query("""
+            SELECT u FROM AppUser u
+            WHERE u.id = :userId
+              AND u.status = :requiredStatus
               AND NOT EXISTS (
                   SELECT 1 FROM RevokedToken rt WHERE rt.tokenId = :tokenId
               )

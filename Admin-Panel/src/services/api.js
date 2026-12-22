@@ -5,11 +5,12 @@ const REFRESH_TOKEN_KEY = 'calmpulse_admin_refresh_token';
 const USER_KEY = 'calmpulse_admin_user';
 const LEGACY_LOCAL_KEYS = ['calmpulse_admin_token', 'calmpulse_admin_user'];
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+const configuredBaseURL = (import.meta.env.VITE_API_BASE_URL || '').trim();
+const baseURL = configuredBaseURL || '/api';
 
 const api = axios.create({
   baseURL,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -76,15 +77,20 @@ export function extractErrorMessage(error, fallback = 'An unexpected error occur
     return error.response.data.error;
   }
   if (error.code === 'ECONNABORTED') {
-    return 'Request timed out. Please verify the backend server is reachable.';
+    return 'Request timed out. The Render backend may be waking up from sleep — please wait a moment and try again.';
   }
   if (!error.response) {
-    return 'Cannot reach the Spring Boot backend. Check that it is running.';
+    return 'Cannot reach the backend server. Check that the Render API is online and CORS is configured for this origin.';
   }
   return error.message || fallback;
 }
 
 api.interceptors.request.use((config) => {
+  if (import.meta.env.PROD && (!configuredBaseURL || configuredBaseURL.startsWith('/'))) {
+    return Promise.reject(
+      new Error('Admin Panel API URL is not configured. Set VITE_API_BASE_URL on Vercel and redeploy.')
+    );
+  }
   const token = getStoredAccessToken();
   if (token) {
     config.headers = config.headers || {};

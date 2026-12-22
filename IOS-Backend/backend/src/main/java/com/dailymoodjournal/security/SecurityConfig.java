@@ -43,7 +43,7 @@ public class SecurityConfig {
             JwtAuthenticationFilter jwtAuthenticationFilter,
             CookieCsrfFilter cookieCsrfFilter,
             ObjectMapper objectMapper,
-            @Value("${app.security.allow-legacy-public-entries:true}") boolean allowLegacyPublicEntries,
+            @Value("${app.security.allow-legacy-public-entries:false}") boolean allowLegacyPublicEntries,
             @Value("${app.security.cors-allowed-origins:http://localhost:5174,http://127.0.0.1:5174,http://localhost:5173}") String corsAllowedOrigins
     ) {
         this.authRateLimitFilter = authRateLimitFilter;
@@ -127,6 +127,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-XSRF-TOKEN"));
+        configuration.setExposedHeaders(List.of("Retry-After"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 

@@ -1,8 +1,8 @@
 package com.dailymoodjournal.controller;
 
-import com.dailymoodjournal.dto.AppGlobalSettingsDto;
 import com.dailymoodjournal.dto.CalmActivityDto;
 import com.dailymoodjournal.dto.ManagedPromptDto;
+import com.dailymoodjournal.dto.PublicAppConfigDto;
 import com.dailymoodjournal.model.CalmActivityType;
 import com.dailymoodjournal.service.AdminContentService;
 import com.dailymoodjournal.service.AdminSettingsService;
@@ -38,8 +38,8 @@ public class PublicContentController {
     }
 
     @GetMapping("/config")
-    public AppGlobalSettingsDto getPublicConfig() {
-        return settingsService.getSettings();
+    public PublicAppConfigDto getPublicConfig() {
+        return settingsService.getPublicConfig();
     }
 }
 
