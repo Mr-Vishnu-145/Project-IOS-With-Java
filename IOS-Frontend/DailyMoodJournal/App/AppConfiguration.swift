@@ -27,6 +27,11 @@ enum AppConfiguration {
         apiBaseURL.deletingLastPathComponent().appendingPathComponent("content")
     }
 
+    /// Base URL for authenticated Personal Growth AI endpoints (`/api/ai`).
+    static var aiBaseURL: URL {
+        apiBaseURL.deletingLastPathComponent().appendingPathComponent("ai")
+    }
+
     enum AppGroup {
         static let suiteName = "group.com.dailymoodjournal.javaclient.shared"
         static let widgetSnapshotKey = "dmj.widget.snapshot.v1"

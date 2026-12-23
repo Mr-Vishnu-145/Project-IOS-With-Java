@@ -41,6 +41,8 @@ struct DailyMoodJournalApp: App {
 
     @State private var authSessionManager: AuthSessionManager
     @State private var repository: RemoteJournalRepository
+    @State private var aiChatService: RemoteAIChatService
+    @State private var aiMemoryService: RemoteAIMemoryService
     @State private var appLockManager = AppLockManager()
     @State private var themeManager = ThemeManager()
     @State private var reminderManager = ReminderManager()
@@ -55,6 +57,12 @@ struct DailyMoodJournalApp: App {
             accessTokenProvider: { sessionManager.activeAccessToken },
             tokenRefreshHandler: { try await sessionManager.refreshAccessTokenForAPI() }
         ))
+        let aiClient = AuthenticatedAIHTTPClient(
+            accessTokenProvider: { sessionManager.activeAccessToken },
+            tokenRefreshHandler: { try await sessionManager.refreshAccessTokenForAPI() }
+        )
+        _aiChatService = State(initialValue: RemoteAIChatService(httpClient: aiClient))
+        _aiMemoryService = State(initialValue: RemoteAIMemoryService(httpClient: aiClient))
     }
 
     private var shouldObscurePreview: Bool {
@@ -103,6 +111,8 @@ struct DailyMoodJournalApp: App {
                                     reminderManager: reminderManager,
                                     authSessionManager: authSessionManager
                                 )
+                                .environment(\.aiChatService, aiChatService)
+                                .environment(\.aiMemoryService, aiMemoryService)
                                 .id(activeUser.id)
                             }
                         }

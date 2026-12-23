@@ -2,6 +2,7 @@ import SwiftUI
 
 struct JournalDetailView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.aiChatService) private var aiChatService
     @State var viewModel: JournalDetailViewModel
     let repository: any JournalRepository
 
@@ -36,6 +37,7 @@ struct JournalDetailView: View {
 
                         headerCard
                         notesCard
+                        aiIntelligenceCard
                         actionsCard
                         metadataCard
                     }
@@ -231,5 +233,138 @@ struct JournalDetailView: View {
             }
         }
         .journalCardStyle()
+    }
+
+    @ViewBuilder
+    private var aiIntelligenceCard: some View {
+        if aiChatService != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("IOS AI Reflection", systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+
+                    Spacer()
+
+                    if viewModel.aiAnalysis != nil {
+                        Button {
+                            Task {
+                                await viewModel.analyseWithAI(refresh: true, using: aiChatService)
+                            }
+                        } label: {
+                            Label("Refresh", systemImage: "arrow.clockwise")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .disabled(viewModel.isAnalysingWithAI)
+                    }
+                }
+
+                if viewModel.isAnalysingWithAI {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Analysing your entry with IOS AI...")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                } else if let error = viewModel.aiAnalysisError {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                        Button("Try Again") {
+                            Task {
+                                await viewModel.analyseWithAI(refresh: viewModel.aiAnalysis != nil, using: aiChatService)
+                            }
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
+
+                if let analysis = viewModel.aiAnalysis {
+                    if !analysis.mainThemes.isEmpty {
+                        analysisListSection(title: "Main Themes", items: analysis.mainThemes, icon: "tag.fill", tint: AppTheme.accent)
+                    }
+                    if !analysis.possibleEmotions.isEmpty {
+                        analysisListSection(title: "Possible Emotions", items: analysis.possibleEmotions, icon: "heart.text.square.fill", tint: AppTheme.warmAmber)
+                    }
+                    if !analysis.challenges.isEmpty {
+                        analysisListSection(title: "Challenges", items: analysis.challenges, icon: "mountain.2.fill", tint: .orange)
+                    }
+                    if !analysis.achievements.isEmpty {
+                        analysisListSection(title: "Achievements", items: analysis.achievements, icon: "star.fill", tint: .green)
+                    }
+                    if !analysis.suggestions.isEmpty {
+                        analysisListSection(title: "Suggestions", items: analysis.suggestions, icon: "lightbulb.fill", tint: .blue)
+                    }
+
+                    if !analysis.followUpQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Follow-Up Question")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(analysis.followUpQuestion)
+                                .font(.subheadline.italic())
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AppTheme.accent.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+
+                    if !analysis.interpretationNotice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(analysis.interpretationNotice)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if !viewModel.isAnalysingWithAI {
+                    Text("Receive supportive reflections on themes, possible emotions, achievements, and a gentle follow-up prompt without altering your entry.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button {
+                        Task {
+                            await viewModel.analyseWithAI(refresh: false, using: aiChatService)
+                        }
+                    } label: {
+                        Label("Analyse with IOS AI", systemImage: "sparkles")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(AppTheme.accent.opacity(0.14))
+                            .foregroundStyle(AppTheme.accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                }
+            }
+            .journalCardStyle()
+        }
+    }
+
+    private func analysisListSection(title: String, items: [String], icon: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tint)
+
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 6) {
+                    Text("•")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(item)
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 }

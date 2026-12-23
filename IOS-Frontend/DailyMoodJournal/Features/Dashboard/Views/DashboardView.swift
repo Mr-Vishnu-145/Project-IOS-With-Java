@@ -2,12 +2,14 @@ import SwiftUI
 
 struct DashboardView: View {
     @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.aiChatService) private var aiChatService
     @State var viewModel: DashboardViewModel
     let repository: any JournalRepository
     let appLockManager: AppLockManager
     let reminderManager: ReminderManager
     let onViewAllEntries: () -> Void
     let onOpenCalendar: () -> Void
+    var onOpenAI: (() -> Void)? = nil
 
     @State private var showingNewEntrySheet = false
 
@@ -41,6 +43,7 @@ struct DashboardView: View {
                             moodCounts: viewModel.statistics.moodDistribution,
                             totalEntries: viewModel.statistics.totalEntries
                         )
+                        aiInsightsSection
                         recentEntriesSection
                     }
                 }
@@ -68,9 +71,123 @@ struct DashboardView: View {
             }
             .task {
                 await viewModel.loadDashboard()
+                await viewModel.loadAIInsights(using: aiChatService)
             }
             .refreshable {
                 await viewModel.loadDashboard()
+                await viewModel.loadAIInsights(using: aiChatService)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var aiInsightsSection: some View {
+        if aiChatService != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("IOS AI Insights", systemImage: "sparkles")
+                        .font(.headline)
+                        .foregroundStyle(themeManager.currentTheme.accent)
+
+                    Spacer()
+
+                    if let onOpenAI {
+                        Button("Open Chat", action: onOpenAI)
+                            .font(.caption.weight(.semibold))
+                    }
+                }
+
+                if viewModel.isLoadingAIInsights && viewModel.aiInsights == nil {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Loading journal insights...")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if let insightsError = viewModel.aiInsightsError, viewModel.aiInsights == nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(insightsError)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Button("Retry") {
+                            Task {
+                                await viewModel.loadAIInsights(using: aiChatService)
+                            }
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                } else if let insights = viewModel.aiInsights {
+                    Text(insights.evidenceNotice)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !insights.topThemes.isEmpty {
+                        insightFrequencyRow(
+                            title: "Top Themes",
+                            items: insights.topThemes,
+                            tint: themeManager.currentTheme.accent
+                        )
+                    }
+
+                    if !insights.topPossibleEmotions.isEmpty {
+                        insightFrequencyRow(
+                            title: "Possible Emotions",
+                            items: insights.topPossibleEmotions,
+                            tint: AppTheme.warmAmber
+                        )
+                    }
+
+                    HStack {
+                        Text("\(insights.analyzedEntriesCount) entries analysed")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button {
+                            Task {
+                                await viewModel.loadAIInsights(using: aiChatService)
+                            }
+                        } label: {
+                            Label("Refresh", systemImage: "arrow.clockwise")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .disabled(viewModel.isLoadingAIInsights)
+                    }
+                } else {
+                    Text("Analyse individual journal entries to unlock longitudinal theme and emotion insights.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .journalCardStyle()
+        }
+    }
+
+    private func insightFrequencyRow(
+        title: String,
+        items: [AIJournalInsights.ThemeFrequency],
+        tint: Color
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(items) { item in
+                        Text("\(item.label) (\(item.count))")
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(tint.opacity(0.14))
+                            .foregroundStyle(tint)
+                            .clipShape(Capsule())
+                    }
+                }
             }
         }
     }

@@ -3,10 +3,11 @@ import SwiftUI
 /// Primary 5-tab container integrating existing workflows with Calendar, Calm Corner, and More hub.
 struct RootTabView: View {
     enum Tab: Hashable {
-        case dashboard, journal, calendar, calm, more
+        case dashboard, journal, calendar, calm, ai, more
     }
 
     @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.aiChatService) private var aiChatService
     let repository: any JournalRepository
     let appLockManager: AppLockManager
     let reminderManager: ReminderManager
@@ -22,7 +23,8 @@ struct RootTabView: View {
                 appLockManager: appLockManager,
                 reminderManager: reminderManager,
                 onViewAllEntries: { selectedTab = .journal },
-                onOpenCalendar: { selectedTab = .calendar }
+                onOpenCalendar: { selectedTab = .calendar },
+                onOpenAI: { selectedTab = .ai }
             )
             .tabItem { Label("Home", systemImage: "house.fill") }
             .tag(Tab.dashboard)
@@ -46,6 +48,20 @@ struct RootTabView: View {
             )
             .tabItem { Label("Calm", systemImage: "leaf.fill") }
             .tag(Tab.calm)
+
+            Group {
+                if let aiChatService {
+                    AIChatView(service: aiChatService)
+                } else {
+                    EmptyStateView(
+                        systemImage: "sparkles",
+                        title: "IOS AI Unavailable",
+                        message: "Please sign in again to connect to IOS Personal Growth AI."
+                    )
+                }
+            }
+            .tabItem { Label("IOS AI", systemImage: "sparkles") }
+            .tag(Tab.ai)
 
             MoreHubView(
                 repository: repository,

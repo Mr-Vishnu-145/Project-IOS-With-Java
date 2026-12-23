@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MoreHubView: View {
     @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.aiMemoryService) private var aiMemoryService
     let repository: any JournalRepository
     let appLockManager: AppLockManager
     let reminderManager: ReminderManager
@@ -45,6 +46,14 @@ struct MoreHubView: View {
                         )
                     } label: {
                         Label("Memory Timeline", systemImage: "clock.arrow.circlepath")
+                    }
+
+                    if let aiMemoryService {
+                        NavigationLink {
+                            AIMemoryView(service: aiMemoryService)
+                        } label: {
+                            Label("AI Personal Memory", systemImage: "brain.head.profile")
+                        }
                     }
                 }
 

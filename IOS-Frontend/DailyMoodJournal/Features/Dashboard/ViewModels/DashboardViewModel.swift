@@ -9,16 +9,23 @@ final class DashboardViewModel {
     private(set) var isLoading: Bool = false
     private(set) var errorMessage: String?
 
+    private(set) var aiInsights: AIJournalInsights?
+    private(set) var isLoadingAIInsights: Bool = false
+    private(set) var aiInsightsError: String?
+
     private let repository: any JournalRepository
+    private let aiService: (any AIChatServicing)?
     private let calendar: Calendar
     private var changeToken: NotificationToken?
 
     init(
         repository: any JournalRepository,
+        aiService: (any AIChatServicing)? = nil,
         calendar: Calendar = .current,
         notificationCenter: NotificationCenter = .default
     ) {
         self.repository = repository
+        self.aiService = aiService
         self.calendar = calendar
         self.changeToken = NotificationToken(
             notificationCenter: notificationCenter,
@@ -46,6 +53,24 @@ final class DashboardViewModel {
             statistics = try await repository.fetchDashboardStatistics(referenceDate: referenceDate)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    func loadAIInsights(using serviceOverride: (any AIChatServicing)? = nil) async {
+        let activeService = serviceOverride ?? aiService
+        guard let activeService else { return }
+        guard !isLoadingAIInsights else { return }
+
+        isLoadingAIInsights = true
+        aiInsightsError = nil
+        defer { isLoadingAIInsights = false }
+
+        do {
+            aiInsights = try await activeService.fetchJournalInsights()
+        } catch is CancellationError {
+            // Ignore task cancellation
+        } catch {
+            aiInsightsError = error.localizedDescription
         }
     }
 }

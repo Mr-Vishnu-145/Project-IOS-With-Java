@@ -96,6 +96,17 @@
 		A10000000000000000000044 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000002 /* FirebaseAuth */; };
 		A10000000000000000000045 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000003 /* GoogleSignIn */; };
 		A10000000000000000000046 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = P10000000000000000000004 /* GoogleSignInSwift */; };
+		A10000000000000000000047 /* AIChatModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000047 /* AIChatModels.swift */; };
+		A10000000000000000000048 /* AIChatService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000048 /* AIChatService.swift */; };
+		A10000000000000000000049 /* AIChatViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000049 /* AIChatViewModel.swift */; };
+		A10000000000000000000050 /* AIChatBubbleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000050 /* AIChatBubbleView.swift */; };
+		A10000000000000000000051 /* ConversationHistorySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000051 /* ConversationHistorySheet.swift */; };
+		A10000000000000000000052 /* AIChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000052 /* AIChatView.swift */; };
+		A10000000000000000000053 /* AIMemoryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000053 /* AIMemoryModels.swift */; };
+		A10000000000000000000054 /* AIMemoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000054 /* AIMemoryService.swift */; };
+		A10000000000000000000055 /* AIMemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000055 /* AIMemoryViewModel.swift */; };
+		A10000000000000000000056 /* AIMemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000056 /* AIMemoryView.swift */; };
+		A10000000000000000000057 /* AIChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000057 /* AIChatTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -187,6 +198,17 @@
 		B10000000000000000000040 /* AuthenticationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AuthenticationTests.swift"; path = "DailyMoodJournalTests/AuthenticationTests.swift"; sourceTree = "<group>"; };
 		B10000000000000000000041 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "DailyMoodJournal/Resources/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		B10000000000000000000042 /* GoogleFirebaseAuthProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleFirebaseAuthProvider.swift"; path = "DailyMoodJournal/Services/Auth/GoogleFirebaseAuthProvider.swift"; sourceTree = "<group>"; };
+		B10000000000000000000047 /* AIChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIChatModels.swift"; path = "DailyMoodJournal/Features/AIChat/Models/AIChatModels.swift"; sourceTree = "<group>"; };
+		B10000000000000000000048 /* AIChatService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIChatService.swift"; path = "DailyMoodJournal/Features/AIChat/Services/AIChatService.swift"; sourceTree = "<group>"; };
+		B10000000000000000000049 /* AIChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIChatViewModel.swift"; path = "DailyMoodJournal/Features/AIChat/ViewModels/AIChatViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000050 /* AIChatBubbleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIChatBubbleView.swift"; path = "DailyMoodJournal/Features/AIChat/Views/AIChatBubbleView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000051 /* ConversationHistorySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ConversationHistorySheet.swift"; path = "DailyMoodJournal/Features/AIChat/Views/ConversationHistorySheet.swift"; sourceTree = "<group>"; };
+		B10000000000000000000052 /* AIChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIChatView.swift"; path = "DailyMoodJournal/Features/AIChat/Views/AIChatView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000053 /* AIMemoryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIMemoryModels.swift"; path = "DailyMoodJournal/Features/AIMemory/Models/AIMemoryModels.swift"; sourceTree = "<group>"; };
+		B10000000000000000000054 /* AIMemoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIMemoryService.swift"; path = "DailyMoodJournal/Features/AIMemory/Services/AIMemoryService.swift"; sourceTree = "<group>"; };
+		B10000000000000000000055 /* AIMemoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIMemoryViewModel.swift"; path = "DailyMoodJournal/Features/AIMemory/ViewModels/AIMemoryViewModel.swift"; sourceTree = "<group>"; };
+		B10000000000000000000056 /* AIMemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIMemoryView.swift"; path = "DailyMoodJournal/Features/AIMemory/Views/AIMemoryView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000057 /* AIChatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AIChatTests.swift"; path = "DailyMoodJournalTests/AIChatTests.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -265,6 +287,7 @@
 			children = (
 				B10000000000000000000028 /* DailyMoodJournalTests.swift */,
 				B10000000000000000000040 /* AuthenticationTests.swift */,
+				B10000000000000000000057 /* AIChatTests.swift */,
 			);
 			name = "DailyMoodJournalTests"; sourceTree = "<group>";
 		};
@@ -403,6 +426,8 @@
 		CE669659E066A593231FDEF9 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				C10000000000000000000040 /* AIChat */,
+				C10000000000000000000045 /* AIMemory */,
 				550DC2822069528690D34C92 /* Authentication */,
 				C10000000000000000000014 /* Calendar */,
 				C10000000000000000000017 /* CalmCorner */,
@@ -525,6 +550,84 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000021 /* StreaksView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		C10000000000000000000040 /* AIChat */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000041 /* Models */,
+				C10000000000000000000042 /* Services */,
+				C10000000000000000000043 /* ViewModels */,
+				C10000000000000000000044 /* Views */,
+			);
+			name = "AIChat"; sourceTree = "<group>";
+		};
+		C10000000000000000000041 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000047 /* AIChatModels.swift */,
+			);
+			name = "Models"; sourceTree = "<group>";
+		};
+		C10000000000000000000042 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000048 /* AIChatService.swift */,
+			);
+			name = "Services"; sourceTree = "<group>";
+		};
+		C10000000000000000000043 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000049 /* AIChatViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000044 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000050 /* AIChatBubbleView.swift */,
+				B10000000000000000000051 /* ConversationHistorySheet.swift */,
+				B10000000000000000000052 /* AIChatView.swift */,
+			);
+			name = "Views"; sourceTree = "<group>";
+		};
+		C10000000000000000000045 /* AIMemory */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000046 /* Models */,
+				C10000000000000000000047 /* Services */,
+				C10000000000000000000048 /* ViewModels */,
+				C10000000000000000000049 /* Views */,
+			);
+			name = "AIMemory"; sourceTree = "<group>";
+		};
+		C10000000000000000000046 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000053 /* AIMemoryModels.swift */,
+			);
+			name = "Models"; sourceTree = "<group>";
+		};
+		C10000000000000000000047 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000054 /* AIMemoryService.swift */,
+			);
+			name = "Services"; sourceTree = "<group>";
+		};
+		C10000000000000000000048 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000055 /* AIMemoryViewModel.swift */,
+			);
+			name = "ViewModels"; sourceTree = "<group>";
+		};
+		C10000000000000000000049 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000056 /* AIMemoryView.swift */,
 			);
 			name = "Views"; sourceTree = "<group>";
 		};
@@ -945,6 +1048,16 @@
 				A10000000000000000000038 /* ForgotPasswordView.swift in Sources */,
 				A10000000000000000000039 /* BiometricSessionUnlockView.swift in Sources */,
 				A10000000000000000000042 /* GoogleFirebaseAuthProvider.swift in Sources */,
+				A10000000000000000000047 /* AIChatModels.swift in Sources */,
+				A10000000000000000000048 /* AIChatService.swift in Sources */,
+				A10000000000000000000049 /* AIChatViewModel.swift in Sources */,
+				A10000000000000000000050 /* AIChatBubbleView.swift in Sources */,
+				A10000000000000000000051 /* ConversationHistorySheet.swift in Sources */,
+				A10000000000000000000052 /* AIChatView.swift in Sources */,
+				A10000000000000000000053 /* AIMemoryModels.swift in Sources */,
+				A10000000000000000000054 /* AIMemoryService.swift in Sources */,
+				A10000000000000000000055 /* AIMemoryViewModel.swift in Sources */,
+				A10000000000000000000056 /* AIMemoryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -965,6 +1078,7 @@
 			files = (
 				A10000000000000000000028 /* DailyMoodJournalTests.swift in Sources */,
 				A10000000000000000000040 /* AuthenticationTests.swift in Sources */,
+				A10000000000000000000057 /* AIChatTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
